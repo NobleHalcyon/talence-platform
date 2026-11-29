@@ -1,6 +1,15 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
+import { createPortal } from "react-dom";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 
@@ -62,7 +71,15 @@ export interface ProgressiveFilterControlsProps {
   resultCount?: number | null;
 }
 
-const QUICK_FIELDS: FilterField[] = ["colorIdentity", "cardType", "set", "rarity", "manaValue"];
+const QUICK_FIELDS: FilterField[] = [
+  "colorIdentity",
+  "supertype",
+  "cardType",
+  "subtype",
+  "set",
+  "rarity",
+  "manaValue",
+];
 const CARD_FIELDS: FilterField[] = [
   "cardColor",
   "colorIdentity",
@@ -232,6 +249,90 @@ function FilterSymbol({ option }: { option: FilterOption }) {
   );
 }
 
+function FilterPopover({
+  anchorRef,
+  popoverRef,
+  compact,
+  role,
+  ariaLabel,
+  children,
+}: {
+  anchorRef: RefObject<HTMLDivElement | null>;
+  popoverRef: RefObject<HTMLDivElement | null>;
+  compact: boolean;
+  role?: "dialog";
+  ariaLabel?: string;
+  children: ReactNode;
+}) {
+  const [position, setPosition] = useState<{ left: number; top: number; width: number } | null>(
+    null,
+  );
+  useEffect(() => {
+    if (!compact) return;
+    function updatePosition() {
+      const anchor = anchorRef.current;
+      if (!anchor) return;
+      const rect = anchor.getBoundingClientRect();
+      const gutter = 16;
+      const width = Math.min(400, window.innerWidth - gutter * 2);
+      const nextPosition = {
+        left: Math.min(Math.max(gutter, rect.left), window.innerWidth - width - gutter),
+        top: rect.bottom + 8,
+        width,
+      };
+      setPosition((current) =>
+        current?.left === nextPosition.left &&
+        current.top === nextPosition.top &&
+        current.width === nextPosition.width
+          ? current
+          : nextPosition,
+      );
+    }
+    updatePosition();
+    const mobile =
+      typeof window.matchMedia === "function" && window.matchMedia("(max-width: 46rem)").matches;
+    window.addEventListener("resize", updatePosition);
+    if (!mobile) document.addEventListener("scroll", updatePosition, true);
+    return () => {
+      window.removeEventListener("resize", updatePosition);
+      if (!mobile) document.removeEventListener("scroll", updatePosition, true);
+    };
+  }, [anchorRef, compact]);
+
+  const style = position
+    ? ({
+        "--tl-filter-popover-left": `${position.left}px`,
+        "--tl-filter-popover-top": `${position.top}px`,
+        "--tl-filter-popover-width": `${position.width}px`,
+      } as CSSProperties)
+    : undefined;
+  const popover = (
+    <div
+      className={`${styles.selectorPopover} ${compact ? styles.quickPopover : ""}`}
+      ref={popoverRef}
+      role={role}
+      aria-label={ariaLabel}
+      style={style}
+    >
+      {children}
+    </div>
+  );
+  if (!compact) return popover;
+  return position
+    ? createPortal(
+        <div
+          className={styles.quickPopoverLayer}
+          onPointerDown={(event) => {
+            if (event.target === event.currentTarget) event.preventDefault();
+          }}
+        >
+          {popover}
+        </div>,
+        document.body,
+      )
+    : null;
+}
+
 function MultiSelect({
   field,
   rule,
@@ -250,6 +351,7 @@ function MultiSelect({
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const rootRef = useRef<HTMLDivElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
   const selected = selectedStrings(rule);
   const { options, loading } = useFacetOptions(field, search, selected, open, facetOverride);
   const comparatorChoices =
@@ -267,7 +369,9 @@ function MultiSelect({
   useEffect(() => {
     if (!open) return;
     function dismiss(event: PointerEvent) {
-      if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false);
+      const target = event.target as Node;
+      if (rootRef.current?.contains(target) || popoverRef.current?.contains(target)) return;
+      setOpen(false);
     }
     function escape(event: KeyboardEvent) {
       if (event.key === "Escape") setOpen(false);
@@ -294,7 +398,10 @@ function MultiSelect({
   }
   const label = selected.length ? `${fieldLabel} · ${selected.length}` : fieldLabel;
   return (
-    <div className={`${styles.selector} ${compact ? styles.selectorCompact : ""}`} ref={rootRef}>
+    <div
+      className={`${styles.selector} ${compact ? styles.selectorCompact : ""} ${open ? styles.selectorOpen : ""}`}
+      ref={rootRef}
+    >
       <button
         type="button"
         className={styles.selectorButton}
@@ -306,7 +413,7 @@ function MultiSelect({
         <span aria-hidden="true">⌄</span>
       </button>
       {open ? (
-        <div className={styles.selectorPopover}>
+        <FilterPopover anchorRef={rootRef} popoverRef={popoverRef} compact={compact}>
           <label className={styles.controlLabel}>
             Include or exclude
             <Select
@@ -402,7 +509,7 @@ function MultiSelect({
               <p className={styles.optionStatus}>No matching options</p>
             ) : null}
           </div>
-        </div>
+        </FilterPopover>
       ) : null}
     </div>
   );
@@ -572,6 +679,7 @@ function QuickRangeFilter({
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
   const value =
     rule?.value && !Array.isArray(rule.value) && typeof rule.value === "object"
       ? (rule.value as RangeFilterValue)
@@ -579,7 +687,9 @@ function QuickRangeFilter({
   useEffect(() => {
     if (!open) return;
     function dismiss(event: PointerEvent) {
-      if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false);
+      const target = event.target as Node;
+      if (rootRef.current?.contains(target) || popoverRef.current?.contains(target)) return;
+      setOpen(false);
     }
     function escape(event: KeyboardEvent) {
       if (event.key === "Escape") setOpen(false);
@@ -595,7 +705,10 @@ function QuickRangeFilter({
     ? `${FILTER_FIELD_LABELS[field]} · ${value.min ?? "any"}–${value.max ?? "any"}`
     : FILTER_FIELD_LABELS[field];
   return (
-    <div className={`${styles.selector} ${styles.selectorCompact}`} ref={rootRef}>
+    <div
+      className={`${styles.selector} ${styles.selectorCompact} ${open ? styles.selectorOpen : ""}`}
+      ref={rootRef}
+    >
       <button
         type="button"
         className={styles.selectorButton}
@@ -607,13 +720,15 @@ function QuickRangeFilter({
         <span aria-hidden="true">⌄</span>
       </button>
       {open ? (
-        <div
-          className={styles.selectorPopover}
+        <FilterPopover
+          anchorRef={rootRef}
+          popoverRef={popoverRef}
+          compact
           role="dialog"
-          aria-label={`${FILTER_FIELD_LABELS[field]} quick filter`}
+          ariaLabel={`${FILTER_FIELD_LABELS[field]} quick filter`}
         >
           <RangeFilter field={field} rule={rule} onChange={onChange} />
-        </div>
+        </FilterPopover>
       ) : null}
     </div>
   );
@@ -953,9 +1068,30 @@ function chipLabel(rule: FilterRule): string {
 export function ProgressiveFilterControls(props: ProgressiveFilterControlsProps) {
   const router = useRouter();
   const pendingQuickNavigation = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const composingSearch = useRef(false);
+  const [search, setSearch] = useState({
+    text: props.query,
+    incoming: props.query,
+    submitted: [] as string[],
+  });
+  // A response to an earlier search must not replace text entered since that request.
+  if (search.incoming !== props.query) {
+    setSearch({
+      text: search.submitted.includes(props.query) ? search.text : props.query,
+      incoming: props.query,
+      submitted: search.submitted.filter((query) => query !== props.query),
+    });
+  }
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [logicMode, setLogicMode] = useState(false);
   const [liveFilters, setLiveFilters] = useState(props.filters);
+  const [liveScope, setLiveScope] = useState<ScopeState>(props.scopeState ?? {});
+  const incomingScopeKey = JSON.stringify(props.scopeState ?? {});
+  const [lastIncomingScopeKey, setLastIncomingScopeKey] = useState(incomingScopeKey);
+  if (incomingScopeKey !== lastIncomingScopeKey) {
+    setLastIncomingScopeKey(incomingScopeKey);
+    setLiveScope(props.scopeState ?? {});
+  }
   const incomingFilterKey = serializeFilterGroup(props.filters);
   const [lastIncomingFilterKey, setLastIncomingFilterKey] = useState(incomingFilterKey);
   if (incomingFilterKey !== lastIncomingFilterKey) {
@@ -968,11 +1104,9 @@ export function ProgressiveFilterControls(props: ProgressiveFilterControlsProps)
   const count = activeFilterCount(liveFilters);
   const scopeCount =
     props.scope === "catalog"
-      ? [
-          props.scopeState?.includeDigital,
-          props.scopeState?.includeNondefault,
-          props.scopeState?.returnAllVariants,
-        ].filter(Boolean).length
+      ? [liveScope.includeDigital, liveScope.includeNondefault, liveScope.returnAllVariants].filter(
+          Boolean,
+        ).length
       : 0;
   const totalCount = count + scopeCount;
   function scopeParameters(scope: ScopeState) {
@@ -990,42 +1124,104 @@ export function ProgressiveFilterControls(props: ProgressiveFilterControlsProps)
     },
     [],
   );
+  useEffect(() => {
+    function restoreSearch() {
+      if (pendingQuickNavigation.current) clearTimeout(pendingQuickNavigation.current);
+      const parameters = new URL(window.location.href).searchParams;
+      setLiveScope({
+        includeDigital: parameters.get("digital") === "1",
+        includeNondefault: parameters.get("nondefault") === "1",
+        returnAllVariants: parameters.get("variants") === "all",
+      });
+      setSearch((current) => ({
+        ...current,
+        text: parameters.get("q") ?? "",
+        submitted: [],
+      }));
+    }
+    window.addEventListener("popstate", restoreSearch);
+    return () => window.removeEventListener("popstate", restoreSearch);
+  }, [props.scope]);
   function navigate(
     filters: FilterGroup,
-    scope = props.scopeState ?? {},
+    scope = liveScope,
     debounceQuickFilter = false,
+    query = search.text,
+    automaticSearch = false,
   ) {
     setLiveFilters(filters);
-    const href = buildHref(props.action, props.query, filters, {
-      ...props.preservedParameters,
-      ...scopeParameters(scope),
-      cursor: null,
-    });
+    setLiveScope(scope);
+    const normalizedQuery = query.trim();
+    const href = buildHref(
+      props.action,
+      normalizedQuery.length === 1 ? props.query : normalizedQuery,
+      filters,
+      {
+        ...props.preservedParameters,
+        ...scopeParameters(scope),
+        cursor: null,
+      },
+    );
     if (pendingQuickNavigation.current) clearTimeout(pendingQuickNavigation.current);
+    function commit() {
+      pendingQuickNavigation.current = null;
+      setSearch((current) => ({
+        ...current,
+        submitted: [...current.submitted.slice(-7), normalizedQuery],
+      }));
+      if (automaticSearch) router.replace(href, { scroll: false });
+      else router.push(href);
+    }
     if (debounceQuickFilter) {
-      pendingQuickNavigation.current = setTimeout(() => {
-        pendingQuickNavigation.current = null;
-        router.push(href);
-      }, 300);
+      pendingQuickNavigation.current = setTimeout(commit, 300);
       return;
     }
-    router.push(href);
+    commit();
+  }
+  function updateSearch(value: string) {
+    setSearch((current) => ({ ...current, text: value }));
+    if (pendingQuickNavigation.current) clearTimeout(pendingQuickNavigation.current);
+    const query = value.trim();
+    if (
+      composingSearch.current ||
+      query.length === 1 ||
+      (query === props.query && !search.submitted.length)
+    )
+      return;
+    pendingQuickNavigation.current = setTimeout(
+      () => navigate(liveFilters, liveScope, false, value, true),
+      500,
+    );
   }
   return (
     <div className={styles.filterSystem}>
-      <form className={styles.searchRow} action={props.action} method="get" role="search">
+      <form
+        className={styles.searchRow}
+        action={props.action}
+        method="get"
+        role="search"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!composingSearch.current && search.text.trim().length !== 1) navigate(liveFilters);
+        }}
+      >
         <label htmlFor={searchId}>Search</label>
         <SearchInput
           id={searchId}
           name="q"
-          defaultValue={props.query}
+          value={search.text}
+          onChange={(event) => updateSearch(event.target.value)}
+          onCompositionStart={() => {
+            composingSearch.current = true;
+            if (pendingQuickNavigation.current) clearTimeout(pendingQuickNavigation.current);
+          }}
+          onCompositionEnd={(event) => {
+            composingSearch.current = false;
+            updateSearch(event.currentTarget.value);
+          }}
           minLength={2}
           maxLength={120}
-          placeholder={
-            props.scope === "catalog"
-              ? "Card name, rules text, or type"
-              : "Card, set, or collector number"
-          }
+          placeholder="Card name, rules text, or type"
         />
         {serializeFilterGroup(liveFilters) ? (
           <input type="hidden" name="filters" value={serializeFilterGroup(liveFilters)} />
@@ -1048,7 +1244,7 @@ export function ProgressiveFilterControls(props: ProgressiveFilterControlsProps)
             key={field}
             field={field}
             group={liveFilters}
-            onGroupChange={(filters) => navigate(filters, props.scopeState ?? {}, true)}
+            onGroupChange={(filters) => navigate(filters, liveScope, true)}
             compact
           />
         ))}
@@ -1057,12 +1253,25 @@ export function ProgressiveFilterControls(props: ProgressiveFilterControlsProps)
           variant="secondary"
           onClick={() => {
             setDraft(liveFilters);
-            setDraftScope(props.scopeState ?? {});
+            setDraftScope(liveScope);
             setDrawerOpen(true);
           }}
         >
           Advanced filters{totalCount ? ` (${totalCount})` : ""}
         </Button>
+        {props.scope === "catalog" ? (
+          <Tooltip content="Include playtest and joke cards, art inserts, Jumpstart pack fronts, memorabilia, tokens, emblems, and oversized cards.">
+            <span className={styles.supplementalToggle}>
+              <Checkbox
+                label="Show supplemental cards"
+                checked={liveScope.includeNondefault === true}
+                onChange={(event) =>
+                  navigate(liveFilters, { ...liveScope, includeNondefault: event.target.checked })
+                }
+              />
+            </span>
+          </Tooltip>
+        ) : null}
       </div>
       {totalCount ? (
         <div className={styles.activeChips} aria-label="Active filters">
@@ -1076,32 +1285,28 @@ export function ProgressiveFilterControls(props: ProgressiveFilterControlsProps)
               <span className={styles.visuallyHidden}>Remove filter</span>
             </button>
           ))}
-          {props.scopeState?.returnAllVariants ? (
+          {liveScope.returnAllVariants ? (
             <button
               type="button"
-              onClick={() =>
-                navigate(liveFilters, { ...props.scopeState, returnAllVariants: false })
-              }
+              onClick={() => navigate(liveFilters, { ...liveScope, returnAllVariants: false })}
             >
               All variants <span aria-hidden="true">×</span>
             </button>
           ) : null}
-          {props.scopeState?.includeDigital ? (
+          {liveScope.includeDigital ? (
             <button
               type="button"
-              onClick={() => navigate(liveFilters, { ...props.scopeState, includeDigital: false })}
+              onClick={() => navigate(liveFilters, { ...liveScope, includeDigital: false })}
             >
               Digital included <span aria-hidden="true">×</span>
             </button>
           ) : null}
-          {props.scopeState?.includeNondefault ? (
+          {liveScope.includeNondefault ? (
             <button
               type="button"
-              onClick={() =>
-                navigate(liveFilters, { ...props.scopeState, includeNondefault: false })
-              }
+              onClick={() => navigate(liveFilters, { ...liveScope, includeNondefault: false })}
             >
-              Nondefault objects included <span aria-hidden="true">×</span>
+              Supplemental cards <span aria-hidden="true">×</span>
             </button>
           ) : null}
           <button
@@ -1211,7 +1416,7 @@ export function ProgressiveFilterControls(props: ProgressiveFilterControlsProps)
                       }
                     />
                     <Checkbox
-                      label="Include tokens, oversized, and other nondefault objects"
+                      label="Show supplemental cards"
                       checked={draftScope.includeNondefault === true}
                       onChange={(event) =>
                         setDraftScope({ ...draftScope, includeNondefault: event.target.checked })

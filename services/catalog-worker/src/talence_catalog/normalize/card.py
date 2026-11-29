@@ -20,7 +20,7 @@ from talence_catalog.models import (
 FACE_NAMESPACE = UUID("2599fbc9-38df-4e34-a463-b50c40c5ec07")
 ALLOWED_FINISHES = frozenset({"nonfoil", "foil", "etched"})
 ALLOWED_LEGALITIES = frozenset({"legal", "not_legal", "restricted", "banned"})
-DEFAULT_BROWSE_EXCLUDED_LAYOUTS = frozenset({"art_series", "emblem", "token"})
+DEFAULT_BROWSE_EXCLUDED_LAYOUTS = frozenset({"art_series", "emblem", "front_card", "token"})
 SUPERTYPES = frozenset({"Basic", "Legendary", "Ongoing", "Snow", "World", "Elite", "Host"})
 
 
@@ -29,10 +29,16 @@ class NormalizationError(ValueError):
 
 
 def normalize_search_name(value: str) -> str:
+    trimmed = value.strip()
+    if not trimmed:
+        return ""
     punctuation_insensitive = "".join(
         character if character.isalnum() else " " for character in value.lower()
     )
-    return " ".join(punctuation_insensitive.split())
+    normalized = " ".join(punctuation_insensitive.split())
+    if normalized:
+        return normalized
+    return f"symbol{trimmed.lower().encode('utf-8').hex()}"
 
 
 def normalize_type_parts(
@@ -123,7 +129,7 @@ def normalize_card(
                 raw.get("color_identity"),
                 "card.color_identity",
             ),
-            keywords=_string_tuple(raw.get("keywords"), "card.keywords"),
+            keywords=tuple(sorted(set(_string_tuple(raw.get("keywords"), "card.keywords")))),
             reserved=_boolean(raw, "reserved", default=False),
             supertypes=card_supertypes,
             card_types=card_types,
@@ -133,7 +139,15 @@ def normalize_card(
         else None
     )
 
-    finishes = _finishes(raw.get("finishes"))
+    finishes = _finishes(
+        raw.get("finishes"),
+        digital=digital,
+        games=raw.get("games"),
+    )
+    legalities = _normalize_legalities(raw, oracle_id)
+    funny_nonplayable = catalog_set.set_type == "funny" and not any(
+        legality.legality in {"legal", "restricted"} for legality in legalities
+    )
     printing = Printing(
         printing_id=printing_id,
         oracle_card_id=oracle_id,
@@ -162,6 +176,11 @@ def normalize_card(
             not digital
             and not oversized
             and (layout is None or layout not in DEFAULT_BROWSE_EXCLUDED_LAYOUTS)
+            and raw.get("border_color") != "silver"
+            and raw.get("security_stamp") != "acorn"
+            and not funny_nonplayable
+            and catalog_set.set_type != "memorabilia"
+            and "playtest" not in _string_tuple(raw.get("promo_types"), "card.promo_types")
         ),
         artists=_artist_names(raw),
     )
@@ -171,7 +190,7 @@ def normalize_card(
         oracle_card=oracle_card,
         printing=printing,
         faces=_normalize_faces(raw, printing_id),
-        legalities=_normalize_legalities(raw, oracle_id),
+        legalities=legalities,
         external_ids=_normalize_external_ids(raw, printing_id, set_id, oracle_id),
         prices=_normalize_prices(
             raw,
@@ -179,6 +198,7 @@ def normalize_card(
             observed_at,
             ingested_at,
             stale_after,
+            available_finishes=finishes,
         ),
     )
 
@@ -329,13 +349,13 @@ def _normalize_external_ids(
     if oracle_id is not None:
         add("card", oracle_id, "scryfall", "oracle_id", oracle_id)
 
+    # Only provider fields proven one-to-one in the live all_cards source belong
+    # here. Marketplace, Arena, and Multiverse IDs can each be reused across
+    # multiple Scryfall printing records, while this registry is a one-to-one
+    # resolver for globally unique provider identifiers.
     for source_key, provider, identifier_type in (
-        ("arena_id", "arena", "card_id"),
-        ("cardmarket_id", "cardmarket", "product_id"),
         ("mtgo_id", "mtgo", "card_id"),
         ("mtgo_foil_id", "mtgo", "foil_card_id"),
-        ("tcgplayer_id", "tcgplayer", "product_id"),
-        ("tcgplayer_etched_id", "tcgplayer", "etched_product_id"),
     ):
         add(
             "printing",
@@ -343,18 +363,6 @@ def _normalize_external_ids(
             provider,
             identifier_type,
             raw.get(source_key),
-        )
-
-    multiverse_ids = raw.get("multiverse_ids", [])
-    if not isinstance(multiverse_ids, list):
-        raise NormalizationError("card.multiverse_ids must be an array.")
-    for multiverse_id in multiverse_ids:
-        add(
-            "printing",
-            printing_id,
-            "wizards",
-            "multiverse_id",
-            multiverse_id,
         )
 
     return tuple(identifiers[key] for key in sorted(identifiers))
@@ -366,6 +374,8 @@ def _normalize_prices(
     observed_at: str,
     ingested_at: str,
     stale_after: str | None,
+    *,
+    available_finishes: tuple[CardFinish, ...],
 ) -> tuple[PriceObservation, ...]:
     raw_prices = raw.get("prices", {})
     if not isinstance(raw_prices, Mapping):
@@ -381,6 +391,8 @@ def _normalize_prices(
     )
     observations = []
     for source_key, currency, finish in mappings:
+        if finish not in available_finishes:
+            continue
         raw_amount = raw_prices.get(source_key)
         if raw_amount is None:
             continue
@@ -453,11 +465,21 @@ def _string_tuple(value: object, label: str) -> tuple[str, ...]:
     return tuple(value)
 
 
-def _finishes(value: object) -> tuple[CardFinish, ...]:
+def _finishes(
+    value: object,
+    *,
+    digital: bool,
+    games: object,
+) -> tuple[CardFinish, ...]:
     raw_finishes = _string_tuple(value, "card.finishes")
     unsupported = set(raw_finishes) - ALLOWED_FINISHES
     if unsupported:
         raise NormalizationError(
             f"card.finishes contains unsupported values: {', '.join(sorted(unsupported))}."
         )
+    if not raw_finishes:
+        raw_games = _string_tuple(games, "card.games")
+        if digital and raw_games == ("arena",):
+            return ("nonfoil",)
+        raise NormalizationError("card.finishes must contain at least one finish.")
     return tuple(cast(CardFinish, finish) for finish in raw_finishes)

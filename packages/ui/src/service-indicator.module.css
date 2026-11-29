@@ -1,0 +1,20 @@
+.indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tl-space-2);
+  color: var(--tl-color-navy);
+  font-size: var(--tl-font-size-20);
+  font-weight: var(--tl-font-weight-semibold);
+}
+.dot {
+  flex: 0 0 0.625rem;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+}
+.online {
+  background: var(--tl-color-success);
+}
+.offline {
+  background: var(--tl-color-danger);
+}

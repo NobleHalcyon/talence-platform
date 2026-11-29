@@ -15,7 +15,7 @@ import { catalogSyncEnabled } from "./config";
 import { safeCatalogReturnPath } from "./query";
 import type { CatalogRpcClient, CatalogView } from "./types";
 
-const ADMIN_CATALOG_PATH = "/app/admin/catalog";
+const ADMIN_CATALOG_PATH = "/app/admin/integrations";
 
 function formString(formData: FormData, name: string): string {
   const value = formData.get(name);

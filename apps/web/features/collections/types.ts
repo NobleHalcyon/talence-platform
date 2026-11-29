@@ -2,7 +2,7 @@ import type { CardCondition, CardFinish, PriceObservation, ResourceStatus } from
 
 import type { FilterGroup } from "@/features/filters/model";
 
-export const COLLECTION_VIEWS = ["structured", "gallery", "analytical"] as const;
+export const COLLECTION_VIEWS = ["structured", "gallery"] as const;
 export type CollectionView = (typeof COLLECTION_VIEWS)[number];
 
 export const COLLECTION_STATUS_FILTERS = ["active", "archived", "all"] as const;
@@ -32,6 +32,7 @@ export interface CollectionRecord {
 }
 
 export interface CollectionListItem extends CollectionRecord {
+  background: CollectionBackground;
   permissions: {
     canEdit: boolean;
     canArchive: boolean;
@@ -42,6 +43,11 @@ export interface CollectionListItem extends CollectionRecord {
   estimatedValue: MoneyAmount | null;
   priceProviders: string[];
   unpricedQuantity: number;
+  oldestPriceObservedAt: string | null;
+  latestPriceObservedAt: string | null;
+  oldestPriceIngestedAt: string | null;
+  latestPriceIngestedAt: string | null;
+  valueYesterday: CollectionValueBaseline | null;
   latestTransactionAt: string | null;
 }
 
@@ -59,6 +65,30 @@ export interface MoneyAmount {
   currency: string;
   amount: string;
 }
+
+export interface CollectionValueBaseline {
+  value: MoneyAmount;
+  asOf: string;
+  oldestPriceObservedAt: string | null;
+  latestPriceObservedAt: string | null;
+}
+
+export interface CollectionBackground {
+  kind: "default" | "site" | "printing";
+  siteId: string | null;
+  printingId: string | null;
+  faceIndex: number | null;
+  label: string | null;
+  imageUrl: string | null;
+}
+
+export interface SiteCollectionBackground {
+  id: string;
+  name: string;
+  imageUrl: string;
+}
+
+export type CollectionSettingsResult = { ok: true } | { ok: false; message: string };
 
 export interface CollectionPriceContext {
   unit: PriceObservation | null;
@@ -150,6 +180,9 @@ export interface CollectionDetail {
     canDelete: boolean;
   };
   summary: CollectionSummary;
+  valueYesterday: CollectionValueBaseline | null;
+  background: CollectionBackground;
+  siteBackgrounds: SiteCollectionBackground[];
 }
 
 export interface CollectionInventoryResult {

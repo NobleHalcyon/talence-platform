@@ -50,5 +50,6 @@ Thumbs.db
 !.vscode/settings.json
 
 # Logs
+.talence/
 *.log
 npm-debug.log*

@@ -1,6 +1,6 @@
 # 04 — Greenfield System Architecture
 
-Version: 1.0.0  
+Version: 1.0.17
 Status: Locked
 
 ## 1. Selected stack
@@ -212,7 +212,7 @@ Owns:
 
 ## 7. State management
 
-- URL search parameters are canonical for catalog filters, sorting, and pagination.
+- URL search parameters are canonical for catalog filters, sorting, scope, and view. Infinite-scroll continuation cursors stay in bounded read requests without adding browser-history entries.
 - Server state is fetched and invalidated through Next.js server mechanisms and a small query layer where interactive screens need it.
 - Local component state handles transient UI.
 - A global client-state library is not required initially.
@@ -252,6 +252,15 @@ Initial execution:
 - manual workflow dispatch;
 - scheduled GitHub Action after the pipeline is proven;
 - no catalog import inside a web request.
+
+For local development, the PowerShell platform launcher starts or reuses one
+background Python integration queue worker after Docker and Supabase are ready.
+Its database target is the existing local stack. An optional local heartbeat
+records only process ID, schema version, and UTC time; it updates during work and
+idle periods and expires after twenty seconds. A graceful stop request completes
+the current job before exiting. Admin-only local service reads check Docker's
+engine, the core Supabase containers, and worker process/heartbeat liveness.
+They do not run on hosted deployments or create cloud execution-state tables.
 
 ## 10. Failure behavior
 

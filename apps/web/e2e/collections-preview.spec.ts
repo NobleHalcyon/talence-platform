@@ -42,7 +42,7 @@ async function expectNoHorizontalOverflow(page: Page) {
   ).toBeLessThanOrEqual(layout.viewportWidth);
 }
 
-test("collection list and structured, gallery, and analytical inventory stay editable and responsive", async ({
+test("collection list and structured and gallery inventory stay editable and responsive", async ({
   page,
 }) => {
   await stubCardImages(page);
@@ -54,16 +54,13 @@ test("collection list and structured, gallery, and analytical inventory stay edi
     page.getByText(
       "Private, workspace-scoped inventory containers with exact-printing balances and immutable transaction history.",
     ),
-  ).toBeVisible();
+  ).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Main Collection" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Trade Binder" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Convention Box" })).toHaveCount(0);
   await expectNoHorizontalOverflow(page);
 
-  await page
-    .getByRole("navigation", { name: "Collection status" })
-    .getByRole("link", { name: "Archived" })
-    .click();
+  await page.getByRole("combobox", { name: "Collection status" }).selectOption("archived");
   await expect(page).toHaveURL(/status_filter=archived/);
   await expect(page.getByRole("link", { name: "Convention Box" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Main Collection" })).toHaveCount(0);
@@ -72,19 +69,37 @@ test("collection list and structured, gallery, and analytical inventory stay edi
   await expect(page.getByRole("heading", { name: "Main Collection" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Collection inventory" })).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Black Lotus quantity" })).toHaveValue("1");
-  await expect(page.getByText("Unpriced quantity")).toBeVisible();
+  await expect(page.getByLabel("Collection totals")).toContainText("Partial estimated value");
+
+  const selectAll = page.getByRole("checkbox", { name: "Select All", exact: true });
+  await expect(selectAll).toBeVisible();
+  await selectAll.check();
+  await expect(page.getByRole("button", { name: "Apply bulk action" })).toBeVisible();
+  await selectAll.uncheck();
+  await expect(page.getByText("0 selected", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Apply sort" })).toHaveCount(0);
+  await page.getByRole("combobox", { name: "Sort", exact: true }).selectOption("quantity_desc");
+  await expect(page).toHaveURL(/sort=quantity_desc/);
+  const search = page.getByRole("searchbox", { name: "Search", exact: true });
+  await expect(search).toHaveAttribute("placeholder", "Card name, rules text, or type");
+  await search.fill("lotus black");
+  await expect(page).toHaveURL(/q=lotus\+black/);
+  await expect(page.getByRole("link", { name: "Black Lotus", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Delver of Secrets/ })).toHaveCount(0);
+  await search.clear();
+  await expect(page).not.toHaveURL(/q=/);
+  await page.getByLabel(/^Black Lotus estimated unit price:/).focus();
+  await expect(page.getByRole("tooltip")).toContainText("Last updated");
+  await expect(page.getByRole("tooltip")).toContainText("Source: Scryfall");
+  await page.keyboard.press("Escape");
 
   const blackLotusQuantity = page.getByRole("group", {
     name: "Black Lotus quantity",
   });
   await blackLotusQuantity.getByRole("button", { name: "Increase black lotus quantity" }).click();
   await expect(page.getByRole("textbox", { name: "Black Lotus quantity" })).toHaveValue("2");
-  await blackLotusQuantity
-    .locator("xpath=ancestor::form")
-    .getByRole("button", { name: "Save" })
-    .click();
-  await expect(page).toHaveURL(/status=inventory_added/);
-  await expect(page.getByRole("status").filter({ hasText: "Inventory added" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("status").filter({ hasText: "Saving..." })).toHaveCount(0);
 
   await page.getByRole("button", { name: "Gallery" }).click();
   await expect(page).toHaveURL(/view=gallery/);
@@ -95,34 +110,55 @@ test("collection list and structured, gallery, and analytical inventory stay edi
   );
   await expectNoHorizontalOverflow(page);
 
-  await page.getByRole("button", { name: "Analytical" }).click();
-  await expect(page).toHaveURL(/view=analytical/);
-  await expect(page.getByRole("heading", { name: "Whole collection baseline" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Filtered analysis" })).toBeVisible();
-  await expect(page.getByText("Grouped estimate")).toBeVisible();
-  await expect(page.getByRole("region", { name: "Sets" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Value tiers" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Analytical" })).toHaveAttribute(
+  await expect(page.getByRole("button", { name: "Analytical" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Import", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Export", exact: true })).toBeVisible();
+  const card = page
+    .locator("article")
+    .filter({ has: page.getByRole("link", { name: "Black Lotus", exact: true }) });
+  const cardHeader = card.locator("header");
+  await expect(cardHeader.getByRole("checkbox")).toBeVisible();
+  await expect(cardHeader).toContainText("LEA #232");
+  const headerBox = await cardHeader.boundingBox();
+  const imageBox = await card.getByRole("img", { name: "Black Lotus card image" }).boundingBox();
+  expect(headerBox!.y + headerBox!.height).toBeLessThanOrEqual(imageBox!.y + 1);
+  const plusBox = await card
+    .getByRole("button", { name: "Increase black lotus quantity" })
+    .boundingBox();
+  const minusBox = await card
+    .getByRole("button", { name: "Decrease black lotus quantity" })
+    .boundingBox();
+  expect(Math.abs(plusBox!.x - minusBox!.x)).toBeLessThan(1);
+  expect(plusBox!.y + plusBox!.height).toBeLessThan(minusBox!.y);
+  if (page.viewportSize()!.width > 640) {
+    const selectionBox = await page
+      .getByRole("checkbox", { name: "Select All", exact: true })
+      .boundingBox();
+    const sortBox = await page.getByRole("combobox", { name: "Sort", exact: true }).boundingBox();
+    expect(
+      Math.abs(selectionBox!.y + selectionBox!.height / 2 - sortBox!.y - sortBox!.height / 2),
+    ).toBeLessThan(3);
+  }
+  // Preview saves are local to this page session, so use the current displayed quantity.
+  const quantity = card.getByRole("textbox", { name: "Black Lotus quantity" });
+  const decrease = card.getByRole("button", { name: "Decrease black lotus quantity" });
+  while (Number(await quantity.inputValue()) > 0) await decrease.click();
+  await expect(card.getByText("Removing in 3 seconds...")).toBeVisible();
+  await card.getByRole("button", { name: "Increase black lotus quantity" }).click();
+  await expect(quantity).toHaveValue("1");
+  await expect(card.getByText("Removing in 3 seconds...")).toHaveCount(0);
+  await decrease.click();
+  await expect(quantity).toHaveValue("0");
+  await expect(card).toHaveCount(0, { timeout: 8_000 });
+  await expectNoHorizontalOverflow(page);
+
+  await page.goto(`/app/collections/${PREVIEW_COLLECTION_ID}?view=analytical&q=Black%20Lotus`);
+  await expect(page.getByRole("region", { name: "Collection inventory" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Structured" })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
-  await expect(page.getByRole("link", { name: "Load more inventory" })).toHaveCount(0);
-  await expectNoHorizontalOverflow(page);
-
-  await page.goto(
-    `/app/collections/${PREVIEW_COLLECTION_ID}?view=analytical&q=Black%20Lotus&set=LEA&finish=nonfoil&condition=near_mint`,
-  );
-  await expect(page.getByRole("searchbox", { name: "Search inventory" })).toHaveValue(
-    "Black Lotus",
-  );
-  await expect(page.getByRole("textbox", { name: "Set code" })).toHaveValue("LEA");
-  await expect(page.getByLabel("Finish", { exact: true })).toHaveValue("nonfoil");
-  await expect(page.getByLabel("Condition", { exact: true })).toHaveValue("near_mint");
-  await expect(page.getByText("1/1 priced")).toBeVisible();
-  const filteredSets = page.getByRole("region", { name: "Sets" });
-  await expect(filteredSets.getByRole("row", { name: /Limited Edition Alpha/ })).toBeVisible();
-  await expect(filteredSets.getByRole("row", { name: /Innistrad/ })).toHaveCount(0);
-  await expectNoHorizontalOverflow(page);
+  await expect(page.getByRole("link", { name: /Delver of Secrets/ })).toHaveCount(0);
 });
 
 test("immutable history, exact lines, and staged CSV review remain usable on compact and wide screens", async ({
@@ -136,7 +172,7 @@ test("immutable history, exact lines, and staged CSV review remain usable on com
     page.getByText(
       "Review actor, source, exact deltas, safe references, transfer pairs, and compensating reversal relationships.",
     ),
-  ).toBeVisible();
+  ).toHaveCount(0);
   await expect(page.getByText("Added an exact Alpha printing.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Reverse transaction" }).first()).toBeVisible();
   await page.getByRole("button", { name: "Reverse transaction" }).first().click();

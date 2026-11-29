@@ -50,7 +50,8 @@ describe("catalog URL query contract", () => {
       includeDigital: true,
       includeNondefault: true,
       returnAllVariants: true,
-      sort: "price_desc",
+      sort: "price",
+      sortDirection: "desc",
       pageSize: 18,
     });
     expect(rules.map((rule) => rule.field)).toEqual([
@@ -160,6 +161,24 @@ describe("catalog URL query contract", () => {
     expect(catalogHref(query)).toContain("view=table");
   });
 
+  it("serializes an independent sort field and direction with ascending defaults", () => {
+    const defaults = defaultCatalogQuery();
+    expect(defaults).toMatchObject({ sort: "name", sortDirection: "asc" });
+    expect(catalogQueryToSearchParams(defaults).has("sort_dir")).toBe(false);
+
+    const params = catalogQueryToSearchParams({
+      ...defaults,
+      sort: "first_printing",
+      sortDirection: "desc",
+    });
+    expect(params.get("sort")).toBe("first_printing");
+    expect(params.get("sort_dir")).toBe("desc");
+    expect(parseCatalogQuery(Object.fromEntries(params)).query).toMatchObject({
+      sort: "first_printing",
+      sortDirection: "desc",
+    });
+  });
+
   it("accepts only complete-row responsive page sizes", () => {
     expect(parseCatalogQuery({ page_size: "24" }).query.pageSize).toBe(24);
     expect(parseCatalogQuery({ page_size: "25" }).query.pageSize).toBe(30);
@@ -169,12 +188,17 @@ describe("catalog URL query contract", () => {
   });
 
   it("maps the shared model to the new validated RPC", () => {
-    const query = parseCatalogQuery({ set: "LEA", variants: "all", sort: "newest" }).query;
+    const query = parseCatalogQuery({
+      set: "LEA",
+      variants: "all",
+      sort: "latest_printing",
+      sort_dir: "desc",
+    }).query;
     expect(catalogSearchRpcArgs(query)).toMatchObject({
       p_query: null,
       p_game_code: "mtg",
       p_filters: query.filters,
-      p_sort: "newest",
+      p_sort: "latest_printing_desc",
       p_return_all_variants: true,
       p_limit: 30,
     });

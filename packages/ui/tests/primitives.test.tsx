@@ -12,12 +12,41 @@ import {
   IconButton,
   PriceDisplay,
   QuantityStepper,
+  SegmentedControl,
   Switch,
   TextInput,
   Tooltip,
 } from "../src";
 
 describe("Talence primitives", () => {
+  it("moves segmented selection and focus by keyboard, skipping unavailable finishes", () => {
+    function Example() {
+      const [finish, setFinish] = useState("nonfoil");
+      return (
+        <SegmentedControl
+          label="Finish"
+          value={finish}
+          onChange={setFinish}
+          options={[
+            { value: "nonfoil", label: "Nonfoil" },
+            { value: "foil", label: "Foil", disabled: true },
+            { value: "etched", label: "Etched" },
+          ]}
+        />
+      );
+    }
+    render(<Example />);
+    const nonfoil = screen.getByRole("radio", { name: "Nonfoil" });
+    nonfoil.focus();
+    fireEvent.keyDown(nonfoil, { key: "ArrowRight" });
+    const etched = screen.getByRole("radio", { name: "Etched" });
+    expect(etched).toHaveFocus();
+    expect(etched).toHaveAttribute("aria-checked", "true");
+    expect(nonfoil).toHaveAttribute("tabindex", "-1");
+    fireEvent.keyDown(etched, { key: "Home" });
+    expect(nonfoil).toHaveFocus();
+    expect(nonfoil).toHaveAttribute("aria-checked", "true");
+  });
   it("exposes a real label for form controls", () => {
     render(
       <FormField inputId="email" label="Email address" hint="Invitees only.">

@@ -131,4 +131,18 @@ describe("catalog filter option and asset routes", () => {
     });
     expect(response.status).toBe(502);
   });
+
+  it.each(["0", "20", "T", "Q", "WU", "WP", "WUP"])(
+    "supports the card detail symbol %s",
+    async (symbol) => {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(svgResponse()));
+      const response = await manaGet(
+        new Request(`https://talence.test/api/catalog/assets/mana/${symbol}`),
+        {
+          params: Promise.resolve({ symbol }),
+        },
+      );
+      expect(response.status).toBe(200);
+    },
+  );
 });

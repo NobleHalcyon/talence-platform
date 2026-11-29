@@ -1,0 +1,195 @@
+.page,
+.statusSection,
+.scheduleList {
+  display: grid;
+  gap: var(--tl-space-4);
+  align-content: start;
+}
+.title {
+  margin: 0;
+  color: var(--tl-color-navy);
+  font-size: var(--tl-font-size-20);
+  font-weight: var(--tl-font-weight-semibold);
+}
+.serviceIndicators {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tl-space-4) var(--tl-space-8);
+  padding-block-end: var(--tl-space-2);
+}
+.statusLayout {
+  display: grid;
+  gap: var(--tl-space-4);
+  align-items: start;
+}
+.statusSection,
+.stats {
+  min-width: 0;
+}
+.statsPanel.statsPanel {
+  padding: var(--tl-space-4);
+}
+.statsPanel dl {
+  display: grid;
+  margin: 0;
+  gap: var(--tl-space-4);
+}
+.statsPanel dl > div + div {
+  border-block-start: 1px solid var(--tl-color-border);
+  padding-block-start: var(--tl-space-4);
+}
+.statsPanel dt {
+  color: var(--tl-color-text-muted);
+  text-transform: capitalize;
+  font-size: var(--tl-font-size-14);
+}
+.statsPanel dd {
+  margin: 0;
+  color: var(--tl-color-navy);
+  font-size: var(--tl-font-size-24);
+  font-weight: var(--tl-font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+.timestamp {
+  display: grid;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.timestamp > span:last-child {
+  color: var(--tl-color-text-muted);
+  font-size: var(--tl-font-size-12);
+}
+.dataset {
+  overflow-wrap: anywhere;
+}
+.responsiveTable.responsiveTable table {
+  width: 100%;
+  min-width: 0;
+}
+.responsiveTable.responsiveTable td {
+  vertical-align: top;
+}
+.notice,
+.errorNotice {
+  margin: 0;
+  padding: var(--tl-space-3);
+  border: 1px solid var(--tl-color-border);
+  border-radius: var(--tl-radius);
+  background: var(--tl-color-surface);
+}
+.notice {
+  color: var(--tl-color-success);
+}
+.errorNotice {
+  color: var(--tl-color-danger);
+}
+.muted {
+  color: var(--tl-color-text-muted);
+  font-size: var(--tl-font-size-12);
+}
+.schedulePanel form {
+  display: grid;
+  gap: var(--tl-space-4);
+}
+.scheduleFields {
+  display: grid;
+  gap: var(--tl-space-4);
+  align-items: end;
+}
+.scheduleActions,
+.filterActions,
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tl-space-3);
+  align-items: center;
+}
+.deleteSchedule {
+  margin-block-start: var(--tl-space-3);
+  justify-items: start;
+}
+.filters {
+  display: grid;
+  gap: var(--tl-space-3);
+  align-items: end;
+}
+.counts {
+  font-variant-numeric: tabular-nums;
+}
+.block {
+  display: block;
+}
+.capitalize {
+  text-transform: capitalize;
+}
+.details {
+  max-width: 23rem;
+  overflow-wrap: anywhere;
+}
+.details summary {
+  cursor: pointer;
+  color: var(--tl-color-navy);
+}
+.details p {
+  margin-block: var(--tl-space-2);
+}
+.details dl {
+  display: grid;
+  gap: var(--tl-space-2);
+  margin-block-end: 0;
+}
+.details dt {
+  color: var(--tl-color-text-muted);
+}
+.details dd {
+  margin: 0;
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (min-width: 40rem) {
+  .scheduleFields {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.8fr) minmax(0, 1fr);
+  }
+  .filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 64rem) {
+  .responsiveTable.responsiveTable th,
+  .responsiveTable.responsiveTable td {
+    white-space: normal;
+    padding: var(--tl-space-3);
+  }
+
+  .statusLayout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 17%);
+  }
+  .stats {
+    padding-block-start: calc(var(--tl-font-size-20) * 1.5 + var(--tl-space-4));
+  }
+}
+@media (max-width: 63.999rem) {
+  .statsPanel dl {
+    grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
+  }
+  .statsPanel dl > div + div {
+    border: 0;
+    padding: 0;
+  }
+}
+
+@media (max-width: 39.999rem) {
+  .filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .filters > :first-child,
+  .filterActions {
+    grid-column: 1 / -1;
+  }
+}

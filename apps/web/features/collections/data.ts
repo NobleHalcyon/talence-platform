@@ -1,6 +1,7 @@
 import "server-only";
 
 import { randomUUID } from "node:crypto";
+import { cache } from "react";
 
 import type { CollectionView } from "./types";
 
@@ -243,7 +244,7 @@ export async function loadCollectionDetailWithClient(
   );
 }
 
-export async function loadCollectionDetail(
+export const loadCollectionDetail = cache(async function loadCollectionDetail(
   collectionId: string,
 ): Promise<CollectionLoadResult<CollectionDetail>> {
   const scoped = await currentScope();
@@ -264,7 +265,7 @@ export async function loadCollectionDetail(
     scoped.scope.currency,
     scoped.scope.defaultCollectionId,
   );
-}
+});
 
 export async function loadCollectionInventoryWithClient(
   client: CollectionRpcClient,
@@ -323,12 +324,7 @@ export async function loadCollectionInventoryPage(
     return { ok: false, reason: "configuration_required", requestId: randomUUID() };
   }
   const [detail, inventory] = await Promise.all([
-    loadCollectionDetailWithClient(
-      client,
-      collectionId,
-      scoped.scope.currency,
-      scoped.scope.defaultCollectionId,
-    ),
+    loadCollectionDetail(collectionId),
     loadCollectionInventoryWithClient(client, collectionId, scoped.scope.currency, query),
   ]);
   if (!detail.ok) return detail;
@@ -621,7 +617,7 @@ export async function loadCollectionViewPreference(): Promise<CollectionView> {
       .select("collection_view")
       .maybeSingle();
     const view = result.data?.collection_view;
-    return !result.error && (view === "gallery" || view === "analytical") ? view : "structured";
+    return !result.error && view === "gallery" ? view : "structured";
   } catch {
     return "structured";
   }

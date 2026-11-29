@@ -328,9 +328,32 @@ talence-catalog live-import --trigger-type manual
 talence-catalog status
 ```
 
-The worker must select exactly Scryfall `all_cards`, accept bulk bytes only from
-the official download host, and stop rather than promote when its size,
-normalization, relational validation, or live-count floors fail.
+The worker must select exactly Scryfall `all_cards`, prefer the current
+gzip-compressed `jsonl_download_uri`, accept raw bulk bytes only from the
+official download host, and stop rather than promote when the descriptor size,
+media type, gzip signature, decompression, normalization, relational
+validation, or live-count floors fail.
+
+The direct PostgreSQL worker session must explicitly request read-write
+transactions and verify that intent; do not rely on a proxy/backend transaction
+default for mutating import RPCs.
+
+Because Talence stores legality at Oracle-card scope, printing observations
+reduce independently of source order using
+`banned > restricted > legal > not_legal`.
+
+The globally unique external-ID registry accepts Scryfall core IDs and MTGO IDs.
+It deliberately excludes Cardmarket, TCGplayer, Arena, and Multiverse IDs
+because the current source can reuse those values across multiple Scryfall
+printing records.
+
+Prices are staged only when their mapped finish is advertised by the printing.
+An empty finish list is invalid except for an Arena-only digital preview, which
+normalizes to virtual `nonfoil` and remains outside default physical browse.
+If a provider set reports both `foil_only` and `nonfoil_only`, the worker clears
+both coarse flags and retains the authoritative printing-level finishes.
+The worker grants only the atomic promotion transaction a bounded six-hour
+statement timeout; routine database operations retain the session default.
 
 After success, verify:
 
@@ -364,27 +387,54 @@ The web queue has two gates:
 2. Server-only `FEATURE_CATALOG_SYNC_ENABLED=true` permits the admin action.
 
 Set the Vercel feature variable only after a protected worker can claim queued
-rows. The `/app/admin/catalog` request only queues work; it does not dispatch or
-run the import. With the repository as committed, an operator claims a queued
-UUID explicitly:
+rows. `/app/admin/integrations` queues manual requests. Its Scheduler stores
+workspace-owned full-catalog, set-metadata, MTGJSON, or TCGCSV schedules, and Logs shows recorded
+attempts. `/app/admin/catalog` redirects to Integrations. A separate worker
+dispatches due schedules and claims queued requests:
 
 ```powershell
-talence-catalog live-import --queued-import-id "<queued-run-uuid>" --trigger-type manual
+talence-catalog work-queue --limit 4
+# Continuous local execution:
+talence-catalog work-queue --watch --poll-seconds 30
 ```
 
-`.github/workflows/catalog-sync.yml` intentionally has no schedule or secret
-wiring, and its live job is guarded by `if: false`. After the first manual live
-import, production acceptance, alerting, and cost controls:
+`.github/workflows/catalog-sync.yml` checks for work every 15 minutes and is
+gated by `TALENCE_CATALOG_WORKER_ENABLED`. After production acceptance,
+alerting, and cost controls:
 
-1. store the worker database URL and user-agent through protected repository or
-   environment secrets;
-2. limit workflow/environment access and require the chosen approval;
-3. remove the explicit live-job guard;
-4. add the reviewed daily cron;
+1. create the protected `catalog-worker` environment and store its
+   `TALENCE_DATABASE_URL` secret using a direct or session-pooled connection;
+2. configure the contact-bearing `TALENCE_CATALOG_USER_AGENT` variable and
+   environment access controls;
+3. set repository variable `TALENCE_CATALOG_WORKER_ENABLED=true`;
+4. run workflow dispatch with mode `work-queue`, then create the desired
+   daily or weekly pricing schedules (Scryfall also permits 12 hours) in the application;
 5. test queue claiming, failure alerting, stale-lease recovery, and emergency
    closure of both sync gates.
 
 Do not enable web queueing while no dispatcher/operator will claim rows.
+GitHub runner timing can lag the configured next-run time. A continuously
+running worker can use the same command when a tighter polling interval is
+needed. Transaction pooling cannot preserve the worker's session advisory lock.
+
+### MTGJSON / TCGCSV rollout
+
+Apply `20261126020000_pricing_integrations_and_history.sql` and deploy the updated
+web application and Python worker together. The new feeds need no API keys.
+Keep the existing sync gates and session-pooled/direct database connection.
+First load the Scryfall catalog, then run the MTGJSON daily and TCGCSV scopes
+from Status and verify their completed attempts in Logs. Each printing's
+Prices & history page should show source, market, kind, finish, currency, and
+provider observation time. Buylist prices must not affect collection estimates.
+
+Create daily schedules only after the worker is operating. Preserve its
+`pricing-cache` directory between retries. The migration seeds existing
+Scryfall observations and subsequent refreshes append all three feeds' history.
+Size PostgreSQL storage, WAL, and backup capacity for daily append volume;
+the initial local import added approximately 1.45 million new observations.
+The optional manual MTGJSON 90-day backfill can add tens of millions more.
+There is no automatic history purge or TCGCSV archive backfill. Check storage
+growth and the bounded history query after the first few scheduled runs.
 
 ## Phase 3 collection inventory and import checklist
 

@@ -18,6 +18,9 @@ import type {
   CollectionPrinting,
   CollectionRecord,
   CollectionSummary,
+  CollectionBackground,
+  CollectionValueBaseline,
+  SiteCollectionBackground,
   ImportPrintingCandidate,
   InventoryExportRow,
   InventoryHistoryPage,
@@ -34,6 +37,7 @@ import type {
   QuantityBreakdown,
 } from "./types";
 import { validateFilterGroup } from "@/features/filters/model";
+import { DEFAULT_COLLECTION_BACKGROUND, safeCollectionBackgroundUrl } from "./backgrounds";
 
 const FINISHES = new Set<string>(CARD_FINISHES);
 const CONDITIONS = new Set<string>(CARD_CONDITIONS);
@@ -282,12 +286,18 @@ export function parseCollectionListPage(
     }
     items.push({
       ...collection,
+      background: parseCollectionBackground(item.background),
       permissions: { canEdit, canArchive, canDelete },
       totalQuantity,
       uniquePrintings,
       estimatedValue: money(item.estimated_value, item.currency),
       priceProviders: strings(item.price_providers),
       unpricedQuantity,
+      oldestPriceObservedAt: isoInstant(item.oldest_price_observed_at),
+      latestPriceObservedAt: isoInstant(item.latest_price_observed_at),
+      oldestPriceIngestedAt: isoInstant(item.oldest_price_ingested_at),
+      latestPriceIngestedAt: isoInstant(item.latest_price_ingested_at),
+      valueYesterday: parseValueBaseline(item.value_yesterday),
       latestTransactionAt: nullableString(item.latest_transaction_at),
     });
   }
@@ -299,6 +309,45 @@ export function parseCollectionListPage(
     nextCursor: nullableString(page.next_cursor),
     hasMore: boolean(page.has_more) ?? Boolean(page.next_cursor),
   };
+}
+
+function parseValueBaseline(value: unknown): CollectionValueBaseline | null {
+  const item = record(value);
+  const previousValue = money(item?.amount, item?.currency);
+  const asOf = isoInstant(item?.as_of);
+  return previousValue && asOf
+    ? {
+        value: previousValue,
+        asOf,
+        oldestPriceObservedAt: isoInstant(item?.oldest_price_observed_at),
+        latestPriceObservedAt: isoInstant(item?.latest_price_observed_at),
+      }
+    : null;
+}
+
+function parseCollectionBackground(value: unknown): CollectionBackground {
+  const item = record(value);
+  if (!item || (item.kind !== "site" && item.kind !== "printing"))
+    return { ...DEFAULT_COLLECTION_BACKGROUND };
+  return {
+    kind: item.kind,
+    siteId: nullableString(item.site_id),
+    printingId: uuid(item.printing_id),
+    faceIndex: integer(item.face_index),
+    label: nullableString(item.label),
+    imageUrl: safeCollectionBackgroundUrl(item.image_url),
+  };
+}
+
+function parseSiteBackgrounds(value: unknown): SiteCollectionBackground[] {
+  if (!Array.isArray(value)) return [];
+  return value.slice(0, 100).flatMap((raw) => {
+    const item = record(raw);
+    const id = string(item?.id),
+      name = string(item?.name),
+      imageUrl = safeCollectionBackgroundUrl(item?.image_url);
+    return id && name && imageUrl?.startsWith("/backgrounds/") ? [{ id, name, imageUrl }] : [];
+  });
 }
 
 export function parseCollectionDetail(
@@ -326,6 +375,9 @@ export function parseCollectionDetail(
     collection,
     permissions: { canEdit, canArchive, canDelete },
     summary,
+    valueYesterday: parseValueBaseline(detail.value_yesterday),
+    background: parseCollectionBackground(detail.background),
+    siteBackgrounds: parseSiteBackgrounds(detail.site_backgrounds),
   };
 }
 

@@ -15,7 +15,13 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { staticCollectionPreviewEnabled } from "./config";
 import { parseInventoryMutationResult } from "./parse";
 import { safeCollectionReturnPath } from "./query";
-import type { CollectionRpcClient, CollectionView, InventoryMutationResult } from "./types";
+import type { QuantitySaveInput, QuantitySaveResult } from "./inventory-autosave";
+import type {
+  CollectionRpcClient,
+  CollectionView,
+  InventoryMutationResult,
+  CollectionSettingsResult,
+} from "./types";
 
 const COLLECTIONS_PATH = "/app/collections";
 const EDITOR_ROLES = new Set(["owner", "admin", "editor"]);
@@ -153,6 +159,63 @@ async function authorizedMutation(requestId: string): Promise<AuthorizedMutation
     warnCollectionMutation("authorization_unavailable", requestId);
     return null;
   }
+}
+
+export async function setDefaultCollectionAction(formData: FormData): Promise<never> {
+  const requestId = randomUUID();
+  const collectionId = uuid(formString(formData, "collectionId"));
+  if (!collectionId) redirect(withStatus(COLLECTIONS_PATH, "collection_invalid", requestId));
+
+  let state;
+  try {
+    state = await getAppContextState();
+  } catch {
+    warnCollectionMutation("authorization_unavailable", requestId);
+    redirect(withStatus(COLLECTIONS_PATH, "access_denied", requestId));
+  }
+  if (state.status === "unconfigured" && staticCollectionPreviewEnabled()) {
+    redirect(withStatus(COLLECTIONS_PATH, "collection_default_updated"));
+  }
+  // A personal default is available to every admitted member, including viewers.
+  if (state.status !== "ready") redirect(withStatus(COLLECTIONS_PATH, "access_denied", requestId));
+  const { userId, workspace } = state.context;
+  let failure: string | null = null;
+  try {
+    const client = await createServerSupabaseClient();
+    if (!client) {
+      failure = "mutation_failed";
+    } else {
+      const collection = await client
+        .from(DATABASE_TABLES.collections)
+        .select("id")
+        .eq("id", collectionId)
+        .eq("workspace_id", workspace.id)
+        .eq("status", "active")
+        .maybeSingle();
+      if (collection.error || !collection.data) {
+        failure = "access_denied";
+      } else {
+        // RLS and profile-default guards remain authoritative. Do not change another preference
+        // or overwrite a concurrent workspace switch; an unmatched update is a failure.
+        const updated = await client
+          .from(DATABASE_TABLES.profiles)
+          .update({ default_collection_id: collectionId })
+          .eq("user_id", userId)
+          .eq("default_workspace_id", workspace.id)
+          .select("user_id")
+          .maybeSingle();
+        if (updated.error || !updated.data) failure = "mutation_failed";
+      }
+    }
+  } catch {
+    failure = "mutation_failed";
+  }
+  if (failure) {
+    warnCollectionMutation(failure, requestId);
+    redirect(withStatus(COLLECTIONS_PATH, failure, requestId));
+  }
+  revalidatePath("/app", "layout");
+  redirect(withStatus(COLLECTIONS_PATH, "collection_default_updated"));
 }
 
 function normalizeCollectionFields(formData: FormData) {
@@ -367,6 +430,143 @@ export async function applyInventoryWithClient(
   }
 }
 
+export async function saveInventoryQuantityAction(
+  input: QuantitySaveInput,
+): Promise<QuantitySaveResult> {
+  const invalid = {
+    ok: false,
+    retryable: false,
+    message: "This quantity could not be saved. Reload the collection and try again.",
+  } as const;
+  if (
+    !input ||
+    typeof input !== "object" ||
+    typeof input.collectionId !== "string" ||
+    !uuid(input.collectionId) ||
+    typeof input.printingId !== "string" ||
+    !uuid(input.printingId) ||
+    !KNOWN_FINISHES.has(input.finish) ||
+    !KNOWN_CONDITIONS.has(input.condition) ||
+    !Number.isSafeInteger(input.quantity) ||
+    input.quantity < 0 ||
+    input.quantity > 10_000 ||
+    !Number.isSafeInteger(input.expectedQuantityBefore) ||
+    input.expectedQuantityBefore < 0 ||
+    Math.abs(input.quantity - input.expectedQuantityBefore) > 10_000 ||
+    input.quantity === input.expectedQuantityBefore ||
+    typeof input.idempotencyKey !== "string" ||
+    !idempotencyKey(input.idempotencyKey) ||
+    typeof input.lineId !== "string" ||
+    !lineId(input.lineId) ||
+    typeof input.occurredAt !== "string" ||
+    !occurredAt(input.occurredAt)
+  )
+    return invalid;
+
+  const requestId = randomUUID();
+  const authorized = await authorizedMutation(requestId);
+  if (!authorized)
+    return {
+      ok: false,
+      retryable: false,
+      message: "You no longer have permission to edit this collection. Reload to check access.",
+    };
+  if (authorized.preview) {
+    return {
+      ok: true,
+      quantity: input.quantity,
+      transactionId: randomUUID(),
+      committedAt: new Date().toISOString(),
+    };
+  }
+  if (!authorized.client) return invalid;
+  try {
+    const collection = await authorized.client
+      .from(DATABASE_TABLES.collections)
+      .select("id")
+      .eq("id", input.collectionId)
+      .eq("workspace_id", authorized.workspaceId!)
+      .eq("status", "active")
+      .maybeSingle();
+    if (collection.error) throw new Error("Collection access could not be checked");
+    if (!collection.data)
+      return {
+        ok: false,
+        retryable: false,
+        message:
+          "This collection is no longer editable in the active workspace. Reload to check access.",
+      };
+    const result = await applyInventoryWithClient(authorized.client as CollectionRpcClient, {
+      collectionId: input.collectionId,
+      idempotencyKey: input.idempotencyKey,
+      occurredAt: input.occurredAt,
+      lines: [
+        {
+          lineId: input.lineId,
+          printingId: input.printingId,
+          finish: input.finish as InventoryLineInput["finish"],
+          condition: input.condition as InventoryLineInput["condition"],
+          quantityDelta: input.quantity - input.expectedQuantityBefore,
+          expectedQuantityBefore: input.expectedQuantityBefore,
+        },
+      ],
+      note: null,
+      metadata: { surface: "collection_quantity" },
+    });
+    if (!result.ok) {
+      if (result.code === "stale_quantity")
+        return {
+          ok: false,
+          retryable: false,
+          message:
+            "This quantity changed elsewhere. Reload to see the latest quantity before editing again.",
+        };
+      if (
+        [
+          "access_denied",
+          "unsupported_finish",
+          "negative_quantity",
+          "idempotency_conflict",
+        ].includes(result.code)
+      )
+        return invalid;
+      return {
+        ok: false,
+        retryable: true,
+        message: "Could not confirm the save. Retry to check it safely.",
+      };
+    }
+    const line = result.data.lines.find(
+      (candidate) =>
+        candidate.printingId === input.printingId &&
+        candidate.finish === input.finish &&
+        candidate.condition === input.condition,
+    );
+    if (!line || line.quantityAfter !== input.quantity) {
+      return {
+        ok: false,
+        retryable: true,
+        message: "Could not confirm the saved quantity. Retry to check it safely.",
+      };
+    }
+    revalidatePath(COLLECTIONS_PATH);
+    revalidatePath(collectionPath(input.collectionId), "layout");
+    return {
+      ok: true,
+      quantity: line.quantityAfter,
+      transactionId: result.data.transactionId,
+      committedAt: result.data.committedAt,
+    };
+  } catch {
+    warnCollectionMutation("quantity_save_unconfirmed", requestId);
+    return {
+      ok: false,
+      retryable: true,
+      message: "Could not confirm the save. Retry to check it safely.",
+    };
+  }
+}
+
 export async function transferInventoryWithClient(
   client: CollectionRpcClient,
   input: {
@@ -511,6 +711,85 @@ export async function updateCollectionAction(formData: FormData): Promise<never>
   revalidatePath(collectionPath(collectionId));
   revalidatePath(COLLECTIONS_PATH);
   redirect(withStatus(returnTo, "collection_updated"));
+}
+
+export async function updateCollectionSettingsAction(
+  _previous: CollectionSettingsResult | null,
+  formData: FormData,
+): Promise<CollectionSettingsResult> {
+  const requestId = randomUUID();
+  const collectionId = uuid(formString(formData, "collectionId"));
+  const expectedUpdatedAt = formString(formData, "expectedUpdatedAt");
+  const name = formString(formData, "name").replace(/\s+/g, " ");
+  const description = formString(formData, "description");
+  const kind = formString(formData, "backgroundKind");
+  const siteId = formString(formData, "backgroundSiteId") || null;
+  const rawPrintingId = formString(formData, "backgroundPrintingId");
+  const printingId = rawPrintingId ? uuid(rawPrintingId) : null;
+  const rawFaceIndex = formString(formData, "backgroundFaceIndex");
+  const faceIndex = /^\d{1,2}$/.test(rawFaceIndex) ? Number(rawFaceIndex) : null;
+  const validBackground =
+    (kind === "default" && !siteId && !rawPrintingId && !rawFaceIndex) ||
+    (kind === "site" &&
+      siteId &&
+      /^[a-z0-9][a-z0-9-]{1,79}$/.test(siteId) &&
+      !rawPrintingId &&
+      !rawFaceIndex) ||
+    (kind === "printing" && !siteId && printingId && faceIndex !== null && faceIndex <= 15);
+  if (
+    !collectionId ||
+    !expectedUpdatedAt ||
+    Number.isNaN(Date.parse(expectedUpdatedAt)) ||
+    !name ||
+    name.length > MAX_NAME_LENGTH ||
+    description.length > MAX_DESCRIPTION_LENGTH ||
+    !validBackground
+  ) {
+    return { ok: false, message: "Check the collection name and choose an available background." };
+  }
+  const authorized = await authorizedMutation(requestId);
+  if (!authorized)
+    return { ok: false, message: "Your current workspace role cannot edit this collection." };
+  if (!authorized.preview) {
+    try {
+      const result = await (authorized.client as unknown as CollectionRpcClient).rpc(
+        DATABASE_FUNCTIONS.collectionSettingsUpdate,
+        {
+          p_workspace_id: authorized.workspaceId,
+          p_collection_id: collectionId,
+          p_name: name,
+          p_description: description || null,
+          p_background_kind: kind,
+          p_background_site_id: siteId,
+          p_background_printing_id: printingId,
+          p_background_face_index: faceIndex,
+          p_expected_updated_at: expectedUpdatedAt,
+        },
+      );
+      if (result.error) {
+        warnCollectionMutation("settings_update_failed", requestId);
+        const code = `${result.error.code ?? ""} ${result.error.message ?? ""}`;
+        return {
+          ok: false,
+          message:
+            code.includes("40001") || code.includes("stale")
+              ? "This collection changed elsewhere. Close settings, reload, and review your changes before saving again."
+              : code.includes("background_invalid")
+                ? "That background is no longer available. Choose another background and save again."
+                : "Settings could not be saved. Check your access and try again.",
+        };
+      }
+    } catch {
+      warnCollectionMutation("settings_update_unavailable", requestId);
+      return {
+        ok: false,
+        message: "Settings could not be saved. Your changes are still here; try again.",
+      };
+    }
+  }
+  revalidatePath(collectionPath(collectionId), "layout");
+  revalidatePath(COLLECTIONS_PATH);
+  return { ok: true };
 }
 
 export async function collectionLifecycleAction(formData: FormData): Promise<never> {
@@ -734,7 +1013,7 @@ export async function persistCollectionViewAction(formData: FormData): Promise<n
   const view = formString(formData, "view");
   const returnTo = safeCollectionReturnPath(formString(formData, "returnTo"));
   const authorized = await authorizedMutation(requestId);
-  if ((view !== "structured" && view !== "gallery" && view !== "analytical") || !authorized) {
+  if ((view !== "structured" && view !== "gallery") || !authorized) {
     redirect(returnTo);
   }
   if (!authorized.preview) {

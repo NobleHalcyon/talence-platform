@@ -25,7 +25,7 @@ apps/web                  Next.js web application and /api/v1 route handlers
 packages/domain           Shared value types, schemas, and deterministic rules
 packages/ui               Talence semantic UI primitives and CSS tokens
 packages/contracts        Canonical machine contracts and generated validators
-services/catalog-worker   Offline-testable Scryfall import and snapshot worker
+services/catalog-worker   Offline-testable catalog, pricing, and snapshot worker
 supabase                  Migrations, seed, local configuration, and SQL tests
 docs/canonical            Locked product and architecture authority
 docs/dev-logs             Phase-by-phase implementation records
@@ -65,6 +65,82 @@ data are development-only. Never put a production key in `.env.local`.
 If `supabase/config.toml` changes while the stack is running, use
 `npx supabase stop` followed by `npx supabase start`; a database reset alone
 does not recreate the Auth container configuration.
+
+### Everyday local startup
+
+After the one-time setup above, start Docker Desktop and run:
+
+```powershell
+Set-Location C:\Users\judge\talence-platform
+npx.cmd supabase start
+npm.cmd run dev --workspace @talence/web -- --hostname 127.0.0.1 --port 3000
+```
+
+Open <http://localhost:3000>. Leave the terminal running; Ctrl+C stops the web
+server. Routine startup uses the existing database. `supabase db reset` is only
+for deliberately rebuilding a disposable local database and deletes local data.
+The catalog worker runs on demand and is not required to serve the site.
+
+Install the custom PowerShell command once:
+
+```powershell
+Set-Location C:\Users\judge\talence-platform
+.\scripts\Install-Talence-PlatformCommand.ps1
+. $PROFILE.CurrentUserAllHosts
+Start-Talence-Platform
+```
+
+In future PowerShell terminals, run `Start-Talence-Platform` from any folder. It
+starts Docker Desktop if necessary, waits for its engine, starts local Supabase
+and one background integration worker, and runs the web server in the current
+terminal at <http://localhost:3000>.
+For a complete function to paste into `notepad $PROFILE` that runs the platform
+in a new Windows Terminal tab and opens it in your default browser, see
+[the PowerShell profile guide](docs/powershell-profile.md).
+If Docker is still restoring Supabase containers, the command retries their
+startup every five seconds for up to three minutes. Other startup errors stop
+the command immediately; health checks remain enabled.
+It requires installed npm dependencies, the configured `apps/web/.env.local`,
+and the Python environment created by `scripts/setup-python.ps1`.
+The command keeps port 3000 fixed to match the local Auth redirect configuration.
+
+The worker processes queued syncs and schedules, including while no job is active.
+Repeated startup commands reuse it. Its log and heartbeat are local ignored files
+under `.talence/`. Optional worker overrides belong in
+`services/catalog-worker/.env.local`; the launcher always obtains the existing
+local database URL from Supabase. `TALENCE_CATALOG_USER_AGENT` can override the
+default Talence repository reference URL.
+
+Admin → Integrations → Status shows Docker, Supabase, and Integration Worker
+indicators above the table. Green means online; red means offline. Hover or
+assistive text also identifies unavailable status checks. These admin-only checks
+refresh every ten seconds and describe the local development stack; hosted
+deployments do not probe a desktop Docker installation.
+
+Ctrl+C stops the web server. The worker stays running until requested to finish
+its current job and stop:
+
+```powershell
+Set-Location C:\Users\judge\talence-platform
+node scripts/start-integration-worker.mjs --stop
+```
+
+Run `node scripts/start-integration-worker.mjs` to start or reuse just the worker
+when the website is already running. No profile reinstall is needed.
+
+The installer preserves other profile commands and can be rerun after moving
+the repository. Windows PowerShell and PowerShell 7 use separate profiles; run
+the installer in each edition you use. You can also invoke
+`.\scripts\Start-Talence-Platform.ps1` directly without installing the command.
+
+After stopping the web server with Ctrl+C, stop Supabase when finished:
+
+```powershell
+Set-Location C:\Users\judge\talence-platform
+npx.cmd supabase stop
+```
+
+This preserves the local database for the next startup.
 
 ## macOS/Linux setup
 
@@ -193,7 +269,7 @@ server-readable email templates, production CAPTCHA, SMTP, Auth/WAF rate
 limits, exact redirect URLs, and environment values are documented in
 [`docs/operations/production-setup.md`](docs/operations/production-setup.md).
 
-## Catalog and current pricing
+## Catalog and pricing
 
 Phase 2 adds a system-written global catalog with normalized sets, oracle cards,
 printings, faces, legalities, external IDs, and finish-specific current price
@@ -206,9 +282,13 @@ Authenticated routes include:
 - `/app/catalog` for URL-addressable search, filters, deterministic sort,
   cursor pagination, English-by-default browsing, explicit `lang=all`
   broadening, and table/grid views;
-- `/app/catalog/cards/[cardId]`, `/app/catalog/printings/[printingId]`, and
-  `/app/catalog/sets/[setCode]` for detail;
-- `/app/admin/catalog` for platform-admin status and queueing.
+- `/app/catalog/printings/[printingId]` for unified card detail;
+- `/app/catalog/cards/[cardId]` resolves and redirects to a representative printing;
+- `/app/catalog/sets/[setCode]` for set detail;
+- `/app/catalog/printings/[printingId]/prices` for filterable price history;
+- `/app/admin/integrations` for integration status and manual sync;
+- `/app/admin/integrations/scheduler` for scheduled refreshes;
+- `/app/admin/integrations/logs` for filtered attempt history.
 
 Search stays in PostgreSQL full-text/trigram indexes. Images use direct provider
 URLs without application transformations or proxies. Missing price observations
@@ -273,8 +353,8 @@ exact format version, deck revision, and source collections. See the
 
 ## Catalog worker safety and local commands
 
-Tests use committed fixtures and do not call Scryfall. Live catalog work runs
-only from the Python CLI or the disabled-by-default manual GitHub workflow.
+Tests use fixtures/mocks and do not call Scryfall, MTGJSON, or TCGCSV. Live catalog work runs
+only from the Python CLI or the opt-in protected GitHub queue worker.
 Bulk files, generated SQLite snapshots, and local credentials are ignored.
 
 From the repository root:
@@ -289,7 +369,8 @@ $env:TALENCE_DATABASE_URL = "postgresql://postgres:postgres@127.0.0.1:54322/post
 
 Live mode additionally requires a real contact-bearing
 `TALENCE_CATALOG_USER_AGENT`. It selects exactly Scryfall `all_cards`, restricts
-bulk bytes to the official download host, streams through SHA/size guards,
+bulk bytes to the official download host, consumes the provider's current
+gzip-compressed JSON Lines artifact through SHA/size/signature guards,
 normalizes in bounded batches, and promotes only after database validation.
 Unchanged active sources are no-ops and failure preserves the previous active
 catalog.
@@ -354,3 +435,52 @@ configuration without an explicit operator action.
 Numbered canon and machine-readable contracts are authoritative. Any behavior
 change must update the relevant canonical text, contract, implementation, and
 tests together. See root `AGENTS.md` before making changes.
+
+## Integration schedules
+
+The admin Scheduler supports Scryfall full-catalog/price and set-metadata refreshes
+every 12 hours, daily, or weekly, plus daily/weekly MTGJSON and TCGCSV prices.
+Schedules use an explicit UTC start time. Status also offers a manual MTGJSON
+90-day backfill. The web only queues work. `Start-Talence-Platform` starts the
+local queue worker. For manual foreground execution instead, open another
+PowerShell in this repository:
+
+```powershell
+$env:TALENCE_DATABASE_URL = "postgresql://postgres:postgres@127.0.0.1:54322/postgres"
+# Set TALENCE_CATALOG_USER_AGENT to your real contact-bearing Talence user agent.
+.\.venv\Scripts\python.exe -m talence_catalog work-queue --watch
+```
+
+For a single bounded pass, omit `--watch`. Start the worker only after configuring
+the contact-bearing user agent. Keep `FEATURE_CATALOG_SYNC_ENABLED=true` in the
+web server for manual sync; the database sync switch governs all queue execution.
+See [the worker setup](services/catalog-worker/README.md#integration-queue-and-schedules)
+for the protected GitHub runner. No hosted configuration is changed by local setup.
+
+MTGJSON supplies marketplace retail/buylist prices; TCGCSV supplies Magic's
+TCGplayer market/low/mid/high/direct-low metrics. These worker-only feeds use
+exact identifiers and append immutable observations. Unified card detail links to
+**All observations**, with feed, marketplace, price type, finish, currency, and
+date filters. Scryfall refreshes preserve their observations too. Current
+collection/deck estimates and robot snapshots continue to use Scryfall.
+Existing Scryfall observations are seeded with their original dates; earlier
+overwritten values cannot be recovered. The MTGJSON backfill is optional and
+can add tens of millions of observations. See the
+[pricing integration log](docs/dev-logs/pricing-integrations.md).
+
+The unified card page includes set/language selection, Printed/Oracle text,
+legalities/rulings, TCGplayer Market/Card Kingdom retail/Scryfall USD quotes,
+finish-specific history charts, and English-first printing comparisons. Catalog
+images, prices, and links use the same representative printing; no iconic rank
+is available in the imported data. Apply migration `20261126030000` and refresh
+MTGJSON daily prices with worker 0.2.12 to populate original wording/rulings.
+See [the card-page implementation log](docs/dev-logs/unified-card-page.md).
+
+The card page uses a fixed, centered art background, a smooth identity gradient,
+one combined name/information panel, compact finish and text toggles, legality
+pills, and clickable printing previews.
+Apply migration `20261126040000` for preview image URLs. Scryfall art-only URLs
+and transparent-corner PNGs are already retained. See the
+[visual refinement log](docs/dev-logs/card-page-visual-refinement.md).
+The latest [art-background refinement](docs/dev-logs/card-art-background.md) uses
+90%-opaque surfaces and the selected printing's art crop.

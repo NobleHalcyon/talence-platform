@@ -5,12 +5,16 @@ import { Badge, Panel } from "@talence/ui";
 import styles from "./page-frame.module.css";
 
 export interface PageFrameProps {
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
-  description: string;
+  description?: string;
   children: ReactNode;
   action?: ReactNode;
   constrained?: boolean;
+  centeredHeader?: boolean;
+  fullWidth?: boolean;
+  titleMeta?: ReactNode;
+  titleAction?: ReactNode;
 }
 
 export function PageFrame({
@@ -20,14 +24,28 @@ export function PageFrame({
   children,
   action,
   constrained = false,
+  centeredHeader = false,
+  fullWidth = false,
+  titleMeta,
+  titleAction,
 }: PageFrameProps) {
   return (
-    <div className={`${styles.frame} ${constrained ? styles.frameConstrained : ""}`}>
-      <header className={styles.header}>
+    <div
+      className={`${styles.frame} ${constrained ? styles.frameConstrained : ""} ${fullWidth ? styles.frameFull : ""}`}
+    >
+      <header className={`${styles.header} ${centeredHeader ? styles.centeredHeader : ""}`}>
         <div>
-          <p className={styles.eyebrow}>{eyebrow}</p>
-          <h1 className={styles.title}>{title}</h1>
-          <p className={styles.description}>{description}</p>
+          {eyebrow ? <p className={styles.eyebrow}>{eyebrow}</p> : null}
+          {titleAction ? (
+            <div className={styles.titleRow}>
+              <h1 className={styles.title}>{title}</h1>
+              {titleAction}
+            </div>
+          ) : (
+            <h1 className={styles.title}>{title}</h1>
+          )}
+          {titleMeta}
+          {description ? <p className={styles.description}>{description}</p> : null}
         </div>
         {action}
       </header>

@@ -8,7 +8,12 @@ import psycopg
 import pytest
 from psycopg.types.json import Jsonb
 
-from talence_catalog.database import PostgresCatalogStore
+from talence_catalog.database import (
+    PROMOTION_STATEMENT_TIMEOUT,
+    STAGE_SPECS,
+    PostgresCatalogStore,
+    _consistent_upsert_sql,
+)
 from talence_catalog.store import (
     CatalogSnapshotStaleError,
     CatalogStoreError,
@@ -31,6 +36,75 @@ def test_database_connection_failure_is_safely_wrapped(
 
     assert str(caught.value) == "Unable to connect to the catalog database."
     assert "secret" not in str(caught.value)
+
+
+def test_database_connection_forces_explicit_read_write_transactions(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class FakeConnection:
+        read_only: bool | None = None
+        closed = False
+
+        def close(self) -> None:
+            self.closed = True
+
+    connection = FakeConnection()
+    monkeypatch.setattr(psycopg, "connect", lambda *_args, **_kwargs: connection)
+
+    store = PostgresCatalogStore.connect("postgresql://worker@example.invalid/database")
+
+    assert connection.read_only is False
+    store.close()
+    assert connection.closed is True
+
+
+def test_legality_staging_uses_order_independent_restrictive_precedence() -> None:
+    spec = next(spec for spec in STAGE_SPECS if spec.attribute == "legalities")
+
+    statement = _consistent_upsert_sql(spec)
+
+    assert "staged.legality = 'banned' OR EXCLUDED.legality = 'banned'" in statement
+    assert "staged.legality = 'restricted' OR EXCLUDED.legality = 'restricted'" in statement
+    assert "staged.legality = 'legal' OR EXCLUDED.legality = 'legal'" in statement
+    assert "ELSE 'not_legal' END" in statement
+
+
+def test_catalog_promotion_uses_a_bounded_extended_statement_timeout(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    store = PostgresCatalogStore(cast(Any, object()))
+    captured: dict[str, object] = {}
+    import_run_id = "20000000-0000-4000-8000-000000000001"
+    catalog_version = "mtg-20260726T120000Z-aaaaaaaa-s1"
+
+    def call_json(
+        statement: str,
+        parameters: Mapping[str, object],
+        *,
+        operation: str,
+        statement_timeout: str | None = None,
+    ) -> dict[str, object]:
+        captured.update(
+            statement=statement,
+            parameters=parameters,
+            operation=operation,
+            statement_timeout=statement_timeout,
+        )
+        return {
+            "import_run_id": import_run_id,
+            "status": "succeeded",
+            "catalog_version": catalog_version,
+            "counts": {"printings": 1},
+        }
+
+    monkeypatch.setattr(store, "_call_json", call_json)
+
+    promotion = store.promote_import(import_run_id, catalog_version=catalog_version)
+
+    assert captured["operation"] == "promote staged catalog import"
+    assert captured["statement_timeout"] == PROMOTION_STATEMENT_TIMEOUT
+    assert promotion.active_import_id == import_run_id
+    assert promotion.catalog_version == catalog_version
 
 
 def test_snapshot_publication_uses_the_private_rpc_contract(

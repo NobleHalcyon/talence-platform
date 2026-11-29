@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 const repositoryRoot = fileURLToPath(new URL("../..", import.meta.url));
 
 const nextConfig: NextConfig = {
+  distDir: process.env.TALENCE_ISOLATED_PREVIEW === "true" ? ".next/preview" : ".next",
   poweredByHeader: false,
   reactStrictMode: true,
   transpilePackages: ["@talence/domain", "@talence/ui"],

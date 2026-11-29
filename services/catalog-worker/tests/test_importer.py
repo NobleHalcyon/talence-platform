@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import gzip
+import hashlib
 import json
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -75,7 +77,7 @@ class MemoryCatalogStore:
         descriptor: BulkDataDescriptor,
         worker_version: str,
     ) -> QueuedNoopCompletion:
-        assert worker_version == "0.2.0"
+        assert worker_version == "0.2.12"
         if queued_import_id in self.queued_force_ids:
             completion = QueuedNoopCompletion(
                 import_run_id=queued_import_id,
@@ -126,8 +128,8 @@ class MemoryCatalogStore:
         queued_import_id: str | None,
     ) -> ImportRegistration:
         assert source_file_id.startswith("source-")
-        assert trigger_type == "fixture"
-        assert worker_version == "0.2.0"
+        assert trigger_type in {"fixture", "manual"}
+        assert worker_version == "0.2.12"
         self.begin_calls += 1
         return ImportRegistration(
             import_run_id=queued_import_id or f"run-{self.begin_calls}",
@@ -287,6 +289,46 @@ class UnchangedLiveProvider:
         raise AssertionError("An unchanged queued import must not download bulk data.")
 
 
+@dataclass
+class JsonlLiveProvider:
+    cards_path: Path
+    raw_sets: tuple[dict[str, object], ...]
+
+    def discover_all_cards(self) -> BulkDataDescriptor:
+        return BulkDataDescriptor(
+            provider_object_id="jsonl-bulk-object",
+            source_type="all_cards",
+            updated_at=OBSERVED_AT,
+            download_uri="https://data.scryfall.io/all-cards/all-cards.jsonl.gz",
+            content_type="application/x-ndjson",
+            content_encoding="gzip",
+            compressed_size=None,
+            source_format="jsonl_gzip",
+        )
+
+    def fetch_sets(self) -> tuple[dict[str, object], ...]:
+        return self.raw_sets
+
+    def download_bulk(
+        self,
+        descriptor: BulkDataDescriptor,
+        destination: Path,
+    ) -> DownloadResult:
+        assert descriptor.source_format == "jsonl_gzip"
+        cards = json.loads(self.cards_path.read_text(encoding="utf-8"))
+        json_lines = (
+            "\n".join(json.dumps(card, ensure_ascii=False, separators=(",", ":")) for card in cards)
+            + "\n"
+        ).encode("utf-8")
+        payload = gzip.compress(json_lines, mtime=0)
+        destination.write_bytes(payload)
+        return DownloadResult(
+            path=destination.resolve(),
+            byte_size=len(payload),
+            sha256=hashlib.sha256(payload).hexdigest(),
+        )
+
+
 def fixture_config() -> WorkerConfig:
     return WorkerConfig.from_environment(
         {
@@ -352,6 +394,35 @@ def test_fixture_import_stages_bounded_complete_batches_without_network(
     assert non_oracle.color_identity == ("B", "R")
     assert len(store.heartbeats) == len(store.batches) + 2
     assert set(store.heartbeats) == {"run-1"}
+
+
+def test_live_jsonl_gzip_import_uses_existing_bounded_promotion_path(
+    cards_fixture_path: Path,
+    sets_fixture_path: Path,
+) -> None:
+    raw_sets = cast(
+        list[dict[str, object]],
+        json.loads(sets_fixture_path.read_text(encoding="utf-8")),
+    )
+    provider = JsonlLiveProvider(
+        cards_path=cards_fixture_path,
+        raw_sets=tuple(raw_sets),
+    )
+    store = MemoryCatalogStore()
+
+    outcome = run_live_import(
+        provider=cast(ScryfallProvider, provider),
+        store=store,
+        config=fixture_config(),
+        trigger_type="manual",
+        now=lambda: INGESTED_AT,
+    )
+
+    assert outcome.status == "succeeded"
+    assert outcome.promoted is True
+    assert outcome.record_counts["printings"] == 4
+    assert store.current_descriptor is not None
+    assert store.current_descriptor.source_format == "jsonl_gzip"
 
 
 def test_identical_fixture_replay_is_an_unchanged_noop(

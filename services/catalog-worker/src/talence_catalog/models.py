@@ -5,6 +5,7 @@ from decimal import Decimal
 from typing import Literal
 
 CardFinish = Literal["nonfoil", "foil", "etched"]
+CatalogSourceFormat = Literal["json_array", "jsonl_gzip"]
 EntityType = Literal["card", "printing", "set"]
 
 

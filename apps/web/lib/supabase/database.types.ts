@@ -57,9 +57,11 @@ export type Database = {
           color_identity: string[];
           colors: string[];
           created_at: string;
+          first_printed_at: string | null;
           game_id: string;
           id: string;
           keywords: string[];
+          latest_printed_at: string | null;
           mana_cost: string | null;
           mana_value: number | null;
           name: string;
@@ -81,9 +83,11 @@ export type Database = {
           color_identity?: string[];
           colors?: string[];
           created_at?: string;
+          first_printed_at?: string | null;
           game_id: string;
           id: string;
           keywords?: string[];
+          latest_printed_at?: string | null;
           mana_cost?: string | null;
           mana_value?: number | null;
           name: string;
@@ -105,9 +109,11 @@ export type Database = {
           color_identity?: string[];
           colors?: string[];
           created_at?: string;
+          first_printed_at?: string | null;
           game_id?: string;
           id?: string;
           keywords?: string[];
+          latest_printed_at?: string | null;
           mana_cost?: string | null;
           mana_value?: number | null;
           name?: string;
@@ -267,10 +273,13 @@ export type Database = {
           catalog_version: string | null;
           completed_at: string | null;
           created_at: string;
+          dataset: string;
+          dispatched_at: string | null;
           error_code: string | null;
           error_summary: string | null;
           faces_written: number;
           id: string;
+          price_source_key: string | null;
           prices_written: number;
           printings_written: number;
           records_rejected: number;
@@ -278,6 +287,8 @@ export type Database = {
           records_written: number;
           requested_by_user_id: string | null;
           requested_force: boolean;
+          schedule_id: string | null;
+          scheduled_for: string | null;
           sets_written: number;
           source_file_id: string | null;
           started_at: string | null;
@@ -286,16 +297,20 @@ export type Database = {
           updated_at: string;
           validation_summary: Json;
           worker_version: string | null;
+          workspace_id: string | null;
         };
         Insert: {
           cards_written?: number;
           catalog_version?: string | null;
           completed_at?: string | null;
           created_at?: string;
+          dataset?: string;
+          dispatched_at?: string | null;
           error_code?: string | null;
           error_summary?: string | null;
           faces_written?: number;
           id?: string;
+          price_source_key?: string | null;
           prices_written?: number;
           printings_written?: number;
           records_rejected?: number;
@@ -303,6 +318,8 @@ export type Database = {
           records_written?: number;
           requested_by_user_id?: string | null;
           requested_force?: boolean;
+          schedule_id?: string | null;
+          scheduled_for?: string | null;
           sets_written?: number;
           source_file_id?: string | null;
           started_at?: string | null;
@@ -311,16 +328,20 @@ export type Database = {
           updated_at?: string;
           validation_summary?: Json;
           worker_version?: string | null;
+          workspace_id?: string | null;
         };
         Update: {
           cards_written?: number;
           catalog_version?: string | null;
           completed_at?: string | null;
           created_at?: string;
+          dataset?: string;
+          dispatched_at?: string | null;
           error_code?: string | null;
           error_summary?: string | null;
           faces_written?: number;
           id?: string;
+          price_source_key?: string | null;
           prices_written?: number;
           printings_written?: number;
           records_rejected?: number;
@@ -328,6 +349,8 @@ export type Database = {
           records_written?: number;
           requested_by_user_id?: string | null;
           requested_force?: boolean;
+          schedule_id?: string | null;
+          scheduled_for?: string | null;
           sets_written?: number;
           source_file_id?: string | null;
           started_at?: string | null;
@@ -336,13 +359,28 @@ export type Database = {
           updated_at?: string;
           validation_summary?: Json;
           worker_version?: string | null;
+          workspace_id?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: "catalog_import_runs_schedule_id_fkey";
+            columns: ["schedule_id"];
+            isOneToOne: false;
+            referencedRelation: "integration_schedules";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "catalog_import_runs_source_file_id_fkey";
             columns: ["source_file_id"];
             isOneToOne: false;
             referencedRelation: "catalog_source_files";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "catalog_import_runs_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
             referencedColumns: ["id"];
           },
         ];
@@ -372,6 +410,81 @@ export type Database = {
             columns: ["card_id"];
             isOneToOne: false;
             referencedRelation: "catalog_cards";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      catalog_printed_faces: {
+        Row: {
+          face_index: number;
+          illustration_id: string | null;
+          import_run_id: string;
+          is_full_art: boolean;
+          is_textless: boolean;
+          mana_cost: string | null;
+          mana_value: number | null;
+          mtgjson_id: string | null;
+          name: string;
+          observed_at: string;
+          printing_id: string;
+          promo_types: string[];
+          rules_text: string | null;
+          rulings: Json;
+          source: string;
+          type_line: string | null;
+          variation_ids: string[];
+        };
+        Insert: {
+          face_index: number;
+          illustration_id?: string | null;
+          import_run_id: string;
+          is_full_art?: boolean;
+          is_textless?: boolean;
+          mana_cost?: string | null;
+          mana_value?: number | null;
+          mtgjson_id?: string | null;
+          name: string;
+          observed_at: string;
+          printing_id: string;
+          promo_types?: string[];
+          rules_text?: string | null;
+          rulings?: Json;
+          source?: string;
+          type_line?: string | null;
+          variation_ids?: string[];
+        };
+        Update: {
+          face_index?: number;
+          illustration_id?: string | null;
+          import_run_id?: string;
+          is_full_art?: boolean;
+          is_textless?: boolean;
+          mana_cost?: string | null;
+          mana_value?: number | null;
+          mtgjson_id?: string | null;
+          name?: string;
+          observed_at?: string;
+          printing_id?: string;
+          promo_types?: string[];
+          rules_text?: string | null;
+          rulings?: Json;
+          source?: string;
+          type_line?: string | null;
+          variation_ids?: string[];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "catalog_printed_faces_import_run_id_fkey";
+            columns: ["import_run_id"];
+            isOneToOne: false;
+            referencedRelation: "catalog_import_runs";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "catalog_printed_faces_printing_id_fkey";
+            columns: ["printing_id"];
+            isOneToOne: false;
+            referencedRelation: "catalog_printings";
             referencedColumns: ["id"];
           },
         ];
@@ -773,6 +886,10 @@ export type Database = {
       collections: {
         Row: {
           archived_at: string | null;
+          background_face_index: number | null;
+          background_kind: string;
+          background_printing_id: string | null;
+          background_site_id: string | null;
           cover_printing_id: string | null;
           created_at: string;
           created_by_user_id: string;
@@ -789,6 +906,10 @@ export type Database = {
         };
         Insert: {
           archived_at?: string | null;
+          background_face_index?: number | null;
+          background_kind?: string;
+          background_printing_id?: string | null;
+          background_site_id?: string | null;
           cover_printing_id?: string | null;
           created_at?: string;
           created_by_user_id: string;
@@ -805,6 +926,10 @@ export type Database = {
         };
         Update: {
           archived_at?: string | null;
+          background_face_index?: number | null;
+          background_kind?: string;
+          background_printing_id?: string | null;
+          background_site_id?: string | null;
           cover_printing_id?: string | null;
           created_at?: string;
           created_by_user_id?: string;
@@ -820,6 +945,13 @@ export type Database = {
           workspace_id?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "collections_background_printing_id_fkey";
+            columns: ["background_printing_id"];
+            isOneToOne: false;
+            referencedRelation: "catalog_printings";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "collections_cover_printing_id_fkey";
             columns: ["cover_printing_id"];
@@ -1712,6 +1844,56 @@ export type Database = {
         };
         Relationships: [];
       };
+      integration_schedules: {
+        Row: {
+          created_at: string;
+          created_by_user_id: string;
+          dataset: string;
+          enabled: boolean;
+          force: boolean;
+          id: string;
+          interval_hours: number;
+          next_run_at: string;
+          revision: number;
+          updated_at: string;
+          workspace_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          created_by_user_id: string;
+          dataset: string;
+          enabled?: boolean;
+          force?: boolean;
+          id?: string;
+          interval_hours: number;
+          next_run_at: string;
+          revision?: number;
+          updated_at?: string;
+          workspace_id: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by_user_id?: string;
+          dataset?: string;
+          enabled?: boolean;
+          force?: boolean;
+          id?: string;
+          interval_hours?: number;
+          next_run_at?: string;
+          revision?: number;
+          updated_at?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "integration_schedules_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       inventory_balances: {
         Row: {
           collection_id: string;
@@ -2144,6 +2326,76 @@ export type Database = {
         };
         Relationships: [];
       };
+      price_observations: {
+        Row: {
+          amount: number;
+          currency: string;
+          date_only: boolean;
+          feed: string;
+          finish: Database["public"]["Enums"]["card_finish"];
+          id: number;
+          import_run_id: string | null;
+          ingested_at: string;
+          market: string;
+          observed_at: string;
+          price_kind: string;
+          printing_id: string;
+          source_file_id: string | null;
+        };
+        Insert: {
+          amount: number;
+          currency: string;
+          date_only?: boolean;
+          feed: string;
+          finish: Database["public"]["Enums"]["card_finish"];
+          id?: never;
+          import_run_id?: string | null;
+          ingested_at?: string;
+          market: string;
+          observed_at: string;
+          price_kind: string;
+          printing_id: string;
+          source_file_id?: string | null;
+        };
+        Update: {
+          amount?: number;
+          currency?: string;
+          date_only?: boolean;
+          feed?: string;
+          finish?: Database["public"]["Enums"]["card_finish"];
+          id?: never;
+          import_run_id?: string | null;
+          ingested_at?: string;
+          market?: string;
+          observed_at?: string;
+          price_kind?: string;
+          printing_id?: string;
+          source_file_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "price_observations_import_run_id_fkey";
+            columns: ["import_run_id"];
+            isOneToOne: false;
+            referencedRelation: "catalog_import_runs";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "price_observations_printing_id_fkey";
+            columns: ["printing_id"];
+            isOneToOne: false;
+            referencedRelation: "catalog_printings";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "price_observations_source_file_id_fkey";
+            columns: ["source_file_id"];
+            isOneToOne: false;
+            referencedRelation: "catalog_source_files";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       profiles: {
         Row: {
           admission_invite_id: string;
@@ -2398,6 +2650,14 @@ export type Database = {
         Returns: Json;
       };
       admin_catalog_status: { Args: { p_actor_user_id: string }; Returns: Json };
+      admin_delete_integration_schedule: {
+        Args: {
+          p_expected_revision: number;
+          p_schedule_id: string;
+          p_workspace_id: string;
+        };
+        Returns: undefined;
+      };
       admin_device_feature_policies: { Args: never; Returns: Json };
       admin_device_feature_policy_update: {
         Args: {
@@ -2431,6 +2691,23 @@ export type Database = {
           p_email?: string;
           p_invited_user_id?: string;
         };
+        Returns: Json;
+      };
+      admin_integration_logs: {
+        Args: {
+          p_before?: string;
+          p_dataset?: string;
+          p_from?: string;
+          p_limit?: number;
+          p_status?: string;
+          p_to?: string;
+          p_trigger?: string;
+          p_workspace_id: string;
+        };
+        Returns: Json;
+      };
+      admin_integration_status: {
+        Args: { p_workspace_id: string };
         Returns: Json;
       };
       admin_list_invited_users: {
@@ -2486,6 +2763,10 @@ export type Database = {
         };
         Returns: Json;
       };
+      admin_queue_integration_sync: {
+        Args: { p_dataset: string; p_workspace_id: string };
+        Returns: Json;
+      };
       admin_record_invited_user_error: {
         Args: {
           p_actor_user_id: string;
@@ -2497,6 +2778,19 @@ export type Database = {
       admin_revoke_invited_user: {
         Args: { p_actor_user_id: string; p_invited_user_id: string };
         Returns: Json;
+      };
+      admin_save_integration_schedule: {
+        Args: {
+          p_dataset: string;
+          p_enabled: boolean;
+          p_expected_revision?: number;
+          p_force: boolean;
+          p_interval_hours: number;
+          p_next_run_at: string;
+          p_schedule_id?: string;
+          p_workspace_id: string;
+        };
+        Returns: string;
       };
       apply_device_inventory_batch: {
         Args: {
@@ -2534,8 +2828,29 @@ export type Database = {
         Args: { p_currency?: string; p_deck_id: string };
         Returns: Json;
       };
+      catalog_artwork_search: {
+        Args: { p_limit?: number; p_offset?: number; p_query: string };
+        Returns: Json;
+      };
+      catalog_card_all_prices: {
+        Args: { p_limit?: number; p_offset?: number; p_printing_id: string };
+        Returns: Json;
+      };
       catalog_card_detail: { Args: { p_card_id: string }; Returns: Json };
+      catalog_card_market_data: {
+        Args: { p_days?: number; p_finish?: string; p_printing_id: string };
+        Returns: Json;
+      };
       catalog_filter_facets: {
+        Args: {
+          p_after?: string;
+          p_field: string;
+          p_limit?: number;
+          p_query?: string;
+        };
+        Returns: Json;
+      };
+      catalog_filter_facets_pre_details: {
         Args: {
           p_after?: string;
           p_field: string;
@@ -2578,6 +2893,20 @@ export type Database = {
         };
         Returns: Json;
       };
+      catalog_price_history: {
+        Args: {
+          p_before?: number;
+          p_currency?: string;
+          p_feed?: string;
+          p_finish?: string;
+          p_from?: string;
+          p_limit?: number;
+          p_market?: string;
+          p_price_kind?: string;
+          p_printing_id: string;
+        };
+        Returns: Json;
+      };
       catalog_printing_detail: {
         Args: { p_printing_id: string };
         Returns: Json;
@@ -2610,6 +2939,15 @@ export type Database = {
       };
       catalog_set_detail: { Args: { p_set_code: string }; Returns: Json };
       catalog_status: { Args: never; Returns: Json };
+      catalog_unified_detail: {
+        Args: {
+          p_card_id?: string;
+          p_language?: string;
+          p_printing_id?: string;
+          p_set_code?: string;
+        };
+        Returns: Json;
+      };
       collection_analytics: {
         Args: {
           p_collection_id: string;
@@ -2618,15 +2956,6 @@ export type Database = {
           p_finish?: Database["public"]["Enums"]["card_finish"];
           p_query?: string;
           p_set_code?: string;
-        };
-        Returns: Json;
-      };
-      collection_filter_analytics: {
-        Args: {
-          p_collection_id: string;
-          p_currency?: string;
-          p_filters?: Json;
-          p_query?: string;
         };
         Returns: Json;
       };
@@ -2651,8 +2980,29 @@ export type Database = {
         Args: { p_collection_id: string; p_currency?: string };
         Returns: Json;
       };
+      collection_filter_analytics: {
+        Args: {
+          p_collection_id: string;
+          p_currency?: string;
+          p_filters?: Json;
+          p_query?: string;
+        };
+        Returns: Json;
+      };
       collection_inventory_export: {
         Args: { p_after?: string; p_collection_id: string; p_limit?: number };
+        Returns: Json;
+      };
+      collection_inventory_filter_page: {
+        Args: {
+          p_after?: string;
+          p_collection_id: string;
+          p_currency?: string;
+          p_filters?: Json;
+          p_limit?: number;
+          p_query?: string;
+          p_sort?: string;
+        };
         Returns: Json;
       };
       collection_inventory_page: {
@@ -2669,18 +3019,6 @@ export type Database = {
         };
         Returns: Json;
       };
-      collection_inventory_filter_page: {
-        Args: {
-          p_after?: string;
-          p_collection_id: string;
-          p_currency?: string;
-          p_filters?: Json;
-          p_limit?: number;
-          p_query?: string;
-          p_sort?: string;
-        };
-        Returns: Json;
-      };
       collection_list: {
         Args: {
           p_after?: string;
@@ -2693,6 +3031,20 @@ export type Database = {
       };
       collection_restore: {
         Args: { p_collection_id: string; p_expected_updated_at: string };
+        Returns: Json;
+      };
+      collection_settings_update: {
+        Args: {
+          p_background_face_index: number;
+          p_background_kind: string;
+          p_background_printing_id: string;
+          p_background_site_id: string;
+          p_collection_id: string;
+          p_description: string;
+          p_expected_updated_at: string;
+          p_name: string;
+          p_workspace_id: string;
+        };
         Returns: Json;
       };
       collection_transaction_history: {

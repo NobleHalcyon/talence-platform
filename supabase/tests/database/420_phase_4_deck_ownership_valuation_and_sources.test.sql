@@ -2,6 +2,13 @@ begin;
 
 select no_plan();
 
+-- This suite also runs against a populated local catalog. Preserve its provenance
+-- expectation without assuming a newly reset database.
+select set_config('test.expected_catalog_version', (
+  select coalesce(active_catalog_version, 'catalog-unversioned')
+  from public.catalog_state where singleton_id = 1
+), true);
+
 create function pg_temp.create_admitted_user(
   p_invite_id uuid,
   p_user_id uuid,
@@ -527,7 +534,7 @@ select is(
 select is(
   current_setting('test.printings')::jsonb
     ->> 'catalog_version',
-  'catalog-unversioned',
+  current_setting('test.expected_catalog_version'),
   'printing chooser emits catalog provenance'
 );
 select is(

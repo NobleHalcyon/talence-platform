@@ -8,8 +8,17 @@ export type CatalogView = (typeof CATALOG_VIEWS)[number];
 export const CATALOG_PAGE_SIZES = [6, 12, 18, 24, 30] as const;
 export type CatalogPageSize = (typeof CATALOG_PAGE_SIZES)[number];
 
-export const CATALOG_SORTS = ["name", "newest", "price_asc", "price_desc"] as const;
+export const CATALOG_SORTS = [
+  "name",
+  "mana_value",
+  "latest_printing",
+  "first_printing",
+  "price",
+] as const;
 export type CatalogSort = (typeof CATALOG_SORTS)[number];
+
+export const CATALOG_SORT_DIRECTIONS = ["asc", "desc"] as const;
+export type CatalogSortDirection = (typeof CATALOG_SORT_DIRECTIONS)[number];
 
 export interface CatalogSearchQuery {
   query: string;
@@ -18,6 +27,7 @@ export interface CatalogSearchQuery {
   includeNondefault: boolean;
   returnAllVariants: boolean;
   sort: CatalogSort;
+  sortDirection: CatalogSortDirection;
   cursor: string | null;
   view: CatalogView;
   pageSize: CatalogPageSize;
@@ -44,6 +54,8 @@ export interface CatalogFace {
   imageSmallUri: string | null;
   imageNormalUri: string | null;
   imageLargeUri: string | null;
+  imagePngUri?: string | null;
+  artCropUri?: string | null;
 }
 
 export interface CatalogSetSummary {
@@ -201,7 +213,12 @@ export interface AdminCatalogStatus extends CatalogStatus {
 }
 
 export type CatalogLoadFailureReason =
-  "configuration_required" | "invalid_response" | "request_failed";
+  | "configuration_required"
+  | "invalid_response"
+  | "rate_limited"
+  | "request_failed"
+  | "service_unavailable"
+  | "timeout";
 
 export type CatalogLoadResult<T> =
   | { ok: true; data: T; preview: boolean }
@@ -213,7 +230,10 @@ export type CatalogLoadResult<T> =
 
 export interface CatalogRpcError {
   code?: string;
+  details?: string;
+  hint?: string;
   message?: string;
+  status?: number;
 }
 
 export interface CatalogRpcClient {

@@ -1,27 +1,32 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ProgressiveFilterControls } from "@/components/filters/progressive-filter-controls";
 import { EMPTY_FILTER_GROUP, type FilterGroup } from "@/features/filters/model";
 
-const navigation = vi.hoisted(() => ({ push: vi.fn() }));
+const navigation = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: navigation.push }),
+  useRouter: () => navigation,
 }));
 
 afterEach(() => {
   navigation.push.mockReset();
+  navigation.replace.mockReset();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
-function renderControls(filters: FilterGroup = EMPTY_FILTER_GROUP) {
+function renderControls(
+  filters: FilterGroup = EMPTY_FILTER_GROUP,
+  scope: "catalog" | "collection" = "catalog",
+) {
   return render(
     <ProgressiveFilterControls
-      action="/app/catalog"
+      action={scope === "catalog" ? "/app/catalog" : "/app/collections/test"}
       query=""
       filters={filters}
-      scope="catalog"
+      scope={scope}
       scopeState={{}}
       preservedParameters={{ view: "grid" }}
       resultCount={42}
@@ -30,6 +35,109 @@ function renderControls(filters: FilterGroup = EMPTY_FILTER_GROUP) {
 }
 
 describe("progressive filter controls", () => {
+  it("toggles supplemental cards immediately and retains that choice for eager searches", () => {
+    vi.useFakeTimers();
+    renderControls();
+    const toggle = screen.getByRole("checkbox", { name: "Show supplemental cards" });
+    expect(toggle).not.toBeChecked();
+    fireEvent.click(toggle);
+    expect(toggle).toBeChecked();
+    expect(navigation.push).toHaveBeenLastCalledWith("/app/catalog?view=grid&nondefault=1");
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "17-Year Cicadas" } });
+    act(() => vi.advanceTimersByTime(500));
+    const url = new URL(navigation.replace.mock.calls[0]![0], "https://example.test");
+    expect(url.searchParams.get("nondefault")).toBe("1");
+    expect(url.searchParams.get("q")).toBe("17-Year Cicadas");
+    fireEvent.click(screen.getByRole("button", { name: /Supplemental cards/ }));
+    expect(toggle).not.toBeChecked();
+  });
+  it.each(["catalog", "collection"] as const)(
+    "%s searches only after 500ms idle, retaining filters and browse options",
+    (scope) => {
+      vi.useFakeTimers();
+      renderControls(
+        {
+          id: "root",
+          operator: "and",
+          children: [{ id: "rarity", field: "rarity", comparator: "is", value: ["rare"] }],
+        },
+        scope,
+      );
+      const input = screen.getByRole("searchbox", { name: "Search" });
+      fireEvent.change(input, { target: { value: "Esper" } });
+      act(() => vi.advanceTimersByTime(450));
+      fireEvent.change(input, { target: { value: "Esper Sentinel" } });
+      act(() => vi.advanceTimersByTime(499));
+      expect(navigation.replace).not.toHaveBeenCalled();
+      act(() => vi.advanceTimersByTime(1));
+      expect(navigation.replace).toHaveBeenCalledTimes(1);
+      const url = new URL(navigation.replace.mock.calls[0]![0], "https://example.test");
+      expect(url.pathname).toBe(scope === "catalog" ? "/app/catalog" : "/app/collections/test");
+      expect(url.searchParams.get("q")).toBe("Esper Sentinel");
+      expect(url.searchParams.get("view")).toBe("grid");
+      expect(url.searchParams.get("filters")).toContain("rare");
+      expect(url.searchParams.has("cursor")).toBe(false);
+    },
+  );
+
+  it("submits immediately with Enter and cancels the pending eager search", () => {
+    vi.useFakeTimers();
+    renderControls();
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "Esper Sentinel" } });
+    fireEvent.submit(screen.getByRole("search"));
+    expect(navigation.push).toHaveBeenCalledWith("/app/catalog?q=Esper+Sentinel&view=grid");
+    act(() => vi.advanceTimersByTime(1000));
+    expect(navigation.replace).not.toHaveBeenCalled();
+  });
+
+  it("waits for composition and skips one-character queries", () => {
+    vi.useFakeTimers();
+    renderControls();
+    const input = screen.getByRole("searchbox");
+    fireEvent.change(input, { target: { value: "E" } });
+    act(() => vi.advanceTimersByTime(1000));
+    expect(navigation.replace).not.toHaveBeenCalled();
+    fireEvent.compositionStart(input);
+    fireEvent.change(input, { target: { value: "稲妻" } });
+    act(() => vi.advanceTimersByTime(1000));
+    expect(navigation.replace).not.toHaveBeenCalled();
+    fireEvent.compositionEnd(input);
+    act(() => vi.advanceTimersByTime(500));
+    expect(navigation.replace).toHaveBeenCalledTimes(1);
+  });
+
+  it("preserves newer typing when an older result arrives and lets clearing cancel it", () => {
+    vi.useFakeTimers();
+    const props = {
+      action: "/app/catalog",
+      query: "",
+      filters: EMPTY_FILTER_GROUP,
+      scope: "catalog" as const,
+      preservedParameters: { view: "grid" },
+    };
+    const { rerender, unmount } = render(<ProgressiveFilterControls {...props} />);
+    const input = screen.getByRole("searchbox");
+    fireEvent.change(input, { target: { value: "Esper" } });
+    act(() => vi.advanceTimersByTime(500));
+    fireEvent.change(input, { target: { value: "Esper Sentinel" } });
+    rerender(<ProgressiveFilterControls {...props} query="Esper" />);
+    expect(input).toHaveValue("Esper Sentinel");
+    act(() => vi.advanceTimersByTime(500));
+    expect(navigation.replace).toHaveBeenLastCalledWith("/app/catalog?q=Esper+Sentinel&view=grid", {
+      scroll: false,
+    });
+    fireEvent.change(input, { target: { value: "" } });
+    act(() => vi.advanceTimersByTime(500));
+    expect(navigation.replace).toHaveBeenLastCalledWith("/app/catalog?view=grid", {
+      scroll: false,
+    });
+    fireEvent.change(input, { target: { value: "Black Lotus" } });
+    unmount();
+    navigation.replace.mockClear();
+    act(() => vi.advanceTimersByTime(1000));
+    expect(navigation.replace).not.toHaveBeenCalled();
+  });
+
   it("searches, selects multiple set options, and keeps the popover open", async () => {
     vi.stubGlobal(
       "fetch",

@@ -345,7 +345,7 @@ describe("filtered collection analytics", () => {
         },
         sort: "value_desc",
         cursor: "ignored_cursor",
-        view: "analytical",
+        view: "structured",
       },
     );
 
@@ -390,7 +390,7 @@ describe("filtered collection analytics", () => {
         filters: EMPTY_FILTER_GROUP,
         sort: "name",
         cursor: null,
-        view: "analytical",
+        view: "structured",
       },
     );
 

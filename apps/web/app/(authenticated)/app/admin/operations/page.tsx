@@ -8,7 +8,6 @@ import {
   Panel,
   Section,
   StatusBadge,
-  Tabs,
 } from "@talence/ui";
 
 import { PageFrame } from "@/components/shell/page-frame";
@@ -138,14 +137,6 @@ export default async function AdminOperationsPage({
       title="Security and usage"
       description="Close risky routes immediately, inspect bounded quotas, and review sanitized control changes without exposing credentials or request bodies."
     >
-      <Tabs
-        label="Administration"
-        items={[
-          { href: "/app/admin/invites", label: "Invitations" },
-          { href: "/app/admin/catalog", label: "Catalog" },
-          { href: "/app/admin/operations", label: "Operations", active: true },
-        ]}
-      />
       <StatusNotice requestId={requestId} status={status} />
       {!result.ok ? (
         <ErrorState

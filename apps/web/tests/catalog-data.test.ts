@@ -286,6 +286,34 @@ describe("catalog data boundary", () => {
     expect(result).toMatchObject({ ok: false, reason: "invalid_response" });
   });
 
+  it("classifies PostgreSQL statement timeouts separately from generic failures", async () => {
+    const result = await searchCatalogWithClient(
+      {
+        rpc: vi.fn().mockResolvedValue({
+          data: null,
+          error: { code: "57014", message: "canceling statement due to statement timeout" },
+        }),
+      } as CatalogRpcClient,
+      defaultCatalogQuery(),
+    );
+
+    expect(result).toMatchObject({ ok: false, reason: "timeout" });
+  });
+
+  it("classifies unavailable PostgREST connections separately from query failures", async () => {
+    const result = await searchCatalogWithClient(
+      {
+        rpc: vi.fn().mockResolvedValue({
+          data: null,
+          error: { code: "PGRST001", message: "Database connection unavailable" },
+        }),
+      } as CatalogRpcClient,
+      defaultCatalogQuery(),
+    );
+
+    expect(result).toMatchObject({ ok: false, reason: "service_unavailable" });
+  });
+
   it("reads all finish-specific prices from printing detail", async () => {
     const rpc = vi.fn().mockResolvedValue({
       data: {

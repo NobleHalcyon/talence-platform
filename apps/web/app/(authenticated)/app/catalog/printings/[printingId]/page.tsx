@@ -1,59 +1,70 @@
+import { randomUUID } from "node:crypto";
 import { notFound } from "next/navigation";
-
 import { ButtonLink, ErrorState } from "@talence/ui";
-
-import { CatalogPrintingDetailView } from "@/components/catalog/catalog-detail";
 import { PageFrame } from "@/components/shell/page-frame";
-import { loadCatalogPrinting } from "@/features/catalog/data";
+import { UnifiedCardView } from "@/components/catalog/unified-card";
+import {
+  loadUnifiedCard,
+  loadCardMarkets,
+  loadAllCardPrices,
+} from "@/features/catalog/card-detail-data";
+import type { CardFinish } from "@/features/catalog/card-detail";
 import { safeCatalogReturnPath } from "@/features/catalog/query";
 import { validateUuid } from "@/lib/auth/validation";
-
-export const metadata = {
-  title: "Printing",
-};
-
-export default async function PrintingPage({
+export const metadata = { title: "Card" };
+type Query = Record<string, string | string[] | undefined>;
+const first = (v: Query[string]) => (Array.isArray(v) ? v[0] : v) ?? "";
+export default async function CardPage({
   params,
   searchParams = Promise.resolve({}),
 }: {
   params: Promise<{ printingId: string }>;
-  searchParams?: Promise<{ from?: string | string[] }>;
+  searchParams?: Promise<Query>;
 }) {
   const [{ printingId }, query] = await Promise.all([params, searchParams]);
-  const validatedPrintingId = validateUuid(printingId);
-  if (!validatedPrintingId.ok) {
-    notFound();
-  }
-  const backHref = safeCatalogReturnPath(query.from);
-  const result = await loadCatalogPrinting(validatedPrintingId.value);
-
-  if (result.ok && !result.data) {
-    notFound();
-  }
-
-  return (
-    <PageFrame
-      eyebrow="Exact printing"
-      title={result.ok && result.data ? result.data.printing.name : "Printing details"}
-      description="Set, collector number, language, ordered faces, finishes, and timestamped provider estimates for this exact object."
-    >
-      {!result.ok ? (
+  if (!validateUuid(printingId).ok) notFound();
+  const backHref = safeCatalogReturnPath(query.from),
+    result = await loadUnifiedCard({ printingId });
+  if (!result.ok)
+    return (
+      <PageFrame title="Card">
         <ErrorState
-          title="Printing details are unavailable"
-          message={`Nothing changed. Return to catalog results or retry this detail page. Request ID: ${result.requestId}`}
-          action={
-            <ButtonLink href={backHref} variant="secondary">
-              Back to catalog
-            </ButtonLink>
-          }
+          title="Card details are unavailable"
+          message={`Request ID: ${result.requestId}`}
+          action={<ButtonLink href={backHref}>Back to catalog</ButtonLink>}
         />
-      ) : result.data ? (
-        <CatalogPrintingDetailView
-          detail={result.data}
-          backHref={backHref}
-          preview={result.preview}
-        />
-      ) : null}
-    </PageFrame>
+      </PageFrame>
+    );
+  if (!result.data) notFound();
+  const available = result.data.printing.finishes;
+  const finish = (
+    available.includes(first(query.finish))
+      ? first(query.finish)
+      : available.includes("nonfoil")
+        ? "nonfoil"
+        : (available[0] ?? "nonfoil")
+  ) as CardFinish;
+  const days = [30, 90, 365].includes(Number(first(query.days))) ? Number(first(query.days)) : 90;
+  const page = Number(first(query.pricesPage));
+  const offset = Number.isInteger(page) && page >= 1 && page <= 2001 ? (page - 1) * 50 : 0;
+  const [market, prices] = await Promise.all([
+    loadCardMarkets(printingId, finish, days),
+    loadAllCardPrices(printingId, offset),
+  ]);
+  return (
+    <UnifiedCardView
+      key={printingId}
+      detail={result.data}
+      market={market.ok ? market.data : null}
+      priceRows={prices.ok ? prices.data : []}
+      marketError={!market.ok}
+      pricesError={!prices.ok}
+      backHref={backHref}
+      finish={finish}
+      days={days}
+      offset={offset}
+      attemptId={randomUUID()}
+      occurredAt={new Date().toISOString()}
+    />
   );
 }

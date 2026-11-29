@@ -1,6 +1,9 @@
 import { ButtonLink, ErrorState } from "@talence/ui";
 
-import { CollectionCreateForm, CollectionListView } from "@/components/collections/collection-list";
+import {
+  CollectionListToolbar,
+  CollectionListView,
+} from "@/components/collections/collection-list";
 import { CollectionStatusNotice, PreviewBadge } from "@/components/collections/collection-shared";
 import { PageFrame } from "@/components/shell/page-frame";
 import { loadCollectionList } from "@/features/collections/data";
@@ -26,10 +29,14 @@ export default async function CollectionsPage({
 
   return (
     <PageFrame
-      eyebrow="Workspace inventory"
       title="Collections"
-      description="Private, workspace-scoped inventory containers with exact-printing balances and immutable transaction history."
-      action={result.ok && result.data.permissions.canCreate ? <CollectionCreateForm /> : undefined}
+      centeredHeader
+      action={
+        <CollectionListToolbar
+          filter={filter}
+          canCreate={result.ok && result.data.permissions.canCreate}
+        />
+      }
     >
       <CollectionStatusNotice status={parameters.status} requestId={parameters.request_id} />
       {result.ok ? (

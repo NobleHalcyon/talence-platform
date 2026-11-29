@@ -3,23 +3,21 @@ import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import CatalogLoading from "@/app/(authenticated)/app/catalog/loading";
+import { UnifiedCardView } from "@/components/catalog/unified-card";
 import {
-  CatalogCardDetailView,
-  CatalogPrintingDetailView,
-} from "@/components/catalog/catalog-detail";
+  previewUnifiedCard,
+  previewCardMarkets,
+  previewAllCardPrices,
+} from "@/features/catalog/card-detail-preview";
 import { CatalogControls } from "@/components/catalog/catalog-controls";
 import { CatalogPageState } from "@/components/catalog/catalog-page-state";
-import {
-  previewCatalogCardDetail,
-  previewCatalogPrintingDetail,
-  previewCatalogSearch,
-} from "@/features/catalog/preview";
+import { previewCatalogSearch } from "@/features/catalog/preview";
 import { defaultCatalogQuery } from "@/features/catalog/query";
 
 const navigationMocks = vi.hoisted(() => ({ replace: vi.fn() }));
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ replace: navigationMocks.replace }),
+  useRouter: () => ({ replace: navigationMocks.replace, push: navigationMocks.replace }),
 }));
 
 afterEach(() => {
@@ -45,7 +43,7 @@ describe("catalog UI states", () => {
     expect(screen.getByRole("heading", { name: "2 results" })).toBeVisible();
     expect(screen.getByRole("link", { name: "View Black Lotus" })).toHaveAttribute(
       "href",
-      expect.stringContaining("/app/catalog/cards/"),
+      expect.stringContaining("/app/catalog/printings/"),
     );
     expect(screen.queryByRole("link", { name: "View Lightning Bolt" })).not.toBeInTheDocument();
     expect(screen.getByText("Nonfoil $25,000.00")).toBeInTheDocument();
@@ -61,6 +59,16 @@ describe("catalog UI states", () => {
       "Grid",
       "Table",
     ]);
+    expect(screen.getByRole("combobox", { name: "Sort" }).querySelectorAll("option")).toHaveLength(
+      5,
+    );
+    expect(
+      Array.from(
+        screen.getByRole("combobox", { name: "Sort" }).querySelectorAll("option"),
+        (option) => option.textContent,
+      ),
+    ).toEqual(["Name", "Mana Value", "Latest Printing Date", "First Printing Date", "Price"]);
+    expect(screen.getByRole("combobox", { name: "Direction" })).toHaveValue("asc");
   });
 
   it("renders the empty state with one safe broadening action", () => {
@@ -99,6 +107,23 @@ describe("catalog UI states", () => {
 
     expect(screen.getByRole("heading", { name: "Catalog results are unavailable" })).toBeVisible();
     expect(screen.getByText(/11111111-1111-4111-8111-111111111111/)).toBeVisible();
+  });
+
+  it("gives timed-out catalog queries a safe narrowing action", () => {
+    render(
+      <CatalogPageState
+        parsed={parsed()}
+        result={{
+          ok: false,
+          reason: "timeout",
+          requestId: "22222222-2222-4222-8222-222222222222",
+        }}
+      />,
+    );
+
+    expect(screen.getByRole("heading", { name: "Catalog query timed out" })).toBeVisible();
+    expect(screen.getByText(/remove a broad filter/i)).toBeVisible();
+    expect(screen.getByText(/22222222-2222-4222-8222-222222222222/)).toBeVisible();
   });
 
   it("renders a labeled loading state", () => {
@@ -142,6 +167,9 @@ describe("catalog UI states", () => {
 
     expect(filterTrigger).toBeEnabled();
     expect(filterTrigger?.parentElement?.getAttribute("aria-label")).toBe("Quick filters");
+    for (const label of ["Supertype", "Card type", "Subtype"]) {
+      expect(buttons.some((button) => button.textContent?.startsWith(label))).toBe(true);
+    }
     expect(container.querySelectorAll('[name="lang"]')).toHaveLength(0);
   });
 
@@ -221,45 +249,53 @@ describe("catalog UI states", () => {
     expect(alphaSet.items[0]?.set.code).toBe("LEA");
   });
 
-  it("renders direct provider images and switches ordered printing faces", () => {
-    const detail = previewCatalogPrintingDetail("00000000-0000-4000-8000-000000000102");
-    if (!detail) {
-      throw new Error("preview fixture missing");
-    }
-
-    render(<CatalogPrintingDetailView detail={detail} backHref="/app/catalog?view=grid" preview />);
-
-    const front = screen.getByRole("img", { name: /Delver of Secrets, face 1/ });
-    expect(front).toHaveAttribute("src", expect.stringMatching(/^https:\/\/cards\.scryfall\.io\//));
-    expect(front).not.toHaveAttribute("src", expect.stringContaining("_next/image"));
-
-    fireEvent.click(screen.getByRole("button", { name: "Show next face" }));
-    expect(screen.getByRole("img", { name: /Insectile Aberration, face 2/ })).toBeVisible();
-  });
-
-  it("makes a truncated card-printing list explicit and links back to catalog search", () => {
-    const detail = previewCatalogCardDetail("00000000-0000-4000-8000-000000000001");
-    if (!detail) {
-      throw new Error("preview card fixture missing");
-    }
-
+  it("switches card images and text together on the unified page", () => {
+    const detail = previewUnifiedCard({ printingId: "00000000-0000-4000-8000-000000000102" })!;
     render(
-      <CatalogCardDetailView
-        detail={{
-          ...detail,
-          printingCount: 251,
-          printingsTruncated: true,
-        }}
+      <UnifiedCardView
+        detail={detail}
         backHref="/app/catalog?view=grid"
-        preview
+        market={previewCardMarkets(detail.printing.printingId, "nonfoil")}
+        priceRows={previewAllCardPrices(detail.printing.printingId)}
+        finish="nonfoil"
+        days={90}
+        offset={0}
+        attemptId="test"
+        occurredAt="2026-11-26T00:00:00Z"
       />,
     );
+    expect(screen.getByRole("img", { name: "Delver of Secrets" })).toHaveAttribute(
+      "src",
+      expect.stringMatching(/^https:\/\/cards\.scryfall\.io\//),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Show next face" }));
+    expect(screen.getByRole("img", { name: "Insectile Aberration" })).toBeVisible();
+    expect(screen.getAllByRole("heading", { name: "Insectile Aberration" })).toHaveLength(1);
+    expect(screen.queryByLabelText("Catalog freshness")).not.toBeInTheDocument();
+  });
 
-    expect(screen.getByRole("heading", { name: "Printings (251)" })).toBeVisible();
-    expect(screen.getByText(/Showing the newest 2 of 251 printings/)).toBeVisible();
-    expect(screen.getByRole("link", { name: "Browse catalog matches" })).toHaveAttribute(
+  it("initializes selectors to the exact printing and preserves its return path", () => {
+    const detail = previewUnifiedCard({ printingId: "00000000-0000-4000-8000-000000000101" })!;
+    render(
+      <UnifiedCardView
+        detail={detail}
+        backHref="/app/catalog?q=Black"
+        market={previewCardMarkets(detail.printing.printingId, "nonfoil")}
+        priceRows={previewAllCardPrices(detail.printing.printingId)}
+        finish="nonfoil"
+        days={90}
+        offset={0}
+        attemptId="test"
+        occurredAt="2026-11-26T00:00:00Z"
+      />,
+    );
+    expect(screen.getByLabelText("Set", { exact: true })).toHaveValue("LEA");
+    expect(screen.getByLabelText("Language", { exact: true })).toHaveValue("en");
+    fireEvent.change(screen.getByLabelText("Set", { exact: true }), { target: { value: "2ED" } });
+    expect(navigationMocks.replace).toHaveBeenCalledWith(expect.stringContaining("set=2ED"));
+    expect(screen.getByRole("link", { name: /Back to catalog/ })).toHaveAttribute(
       "href",
-      expect.stringContaining("/app/catalog?q=Black+Lotus&view=table"),
+      "/app/catalog?q=Black",
     );
   });
 

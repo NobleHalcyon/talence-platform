@@ -1,0 +1,50 @@
+.page,
+.tile {
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: #282a2e;
+}
+
+.page {
+  position: fixed;
+  inset: var(--tl-shell-top-height) 0 0;
+}
+
+.tile {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.image {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(100% + var(--tl-artwork-overscan));
+  max-width: none;
+  height: calc(100% + var(--tl-artwork-overscan));
+  transform: translate(-50%, -50%);
+  object-fit: cover;
+  object-position: center;
+  filter: blur(var(--tl-artwork-blur));
+}
+
+.veil {
+  position: absolute;
+  inset: 0;
+}
+
+.page .veil {
+  background: linear-gradient(
+    to bottom,
+    rgb(244 246 250 / 96%),
+    rgb(244 246 250 / 90%) 12rem,
+    rgb(244 246 250 / 38%) 28rem,
+    rgb(244 246 250 / 25%)
+  );
+}
+
+.tile .veil {
+  background: rgb(255 255 255 / 80%);
+}

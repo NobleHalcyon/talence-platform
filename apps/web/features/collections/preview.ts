@@ -2,7 +2,11 @@ import "server-only";
 
 import type { PriceObservation } from "@talence/domain";
 
-import { previewCatalogPrintingDetail } from "@/features/catalog/preview";
+import {
+  previewCatalogPrintingDetail,
+  previewCatalogMatchesText,
+  previewCatalogMatchesRule,
+} from "@/features/catalog/preview";
 import {
   EMPTY_FILTER_GROUP,
   evaluateFilterGroup,
@@ -11,6 +15,7 @@ import {
 } from "@/features/filters/model";
 
 import { INVENTORY_IMPORT_PARSER_VERSION } from "./csv";
+import { DEFAULT_COLLECTION_BACKGROUND } from "./backgrounds";
 import {
   PREVIEW_ARCHIVED_COLLECTION_ID,
   PREVIEW_COLLECTION_ID,
@@ -235,6 +240,12 @@ export function previewCollectionList(
         item.id === PREVIEW_COLLECTION_ID ? { currency: "USD", amount: "25016.9000" } : null,
       priceProviders: item.id === PREVIEW_COLLECTION_ID ? ["scryfall"] : [],
       unpricedQuantity: item.id === PREVIEW_COLLECTION_ID ? 4 : 0,
+      oldestPriceObservedAt: item.id === PREVIEW_COLLECTION_ID ? PRICE_OBSERVED_AT : null,
+      latestPriceObservedAt: item.id === PREVIEW_COLLECTION_ID ? PRICE_OBSERVED_AT : null,
+      oldestPriceIngestedAt: item.id === PREVIEW_COLLECTION_ID ? PRICE_INGESTED_AT : null,
+      latestPriceIngestedAt: item.id === PREVIEW_COLLECTION_ID ? PRICE_INGESTED_AT : null,
+      valueYesterday: null,
+      background: previewCollectionDetail(item.id, defaultCollectionId)!.background,
       latestTransactionAt: item.id === PREVIEW_COLLECTION_ID ? UPDATED_AT : null,
     })),
     nextCursor: null,
@@ -249,8 +260,26 @@ export function previewCollectionDetail(
   const found = COLLECTIONS.find((item) => item.id === collectionId);
   if (!found) return null;
   const empty = found.id !== PREVIEW_COLLECTION_ID;
+  const artwork =
+    found.id === PREVIEW_TRADE_COLLECTION_ID
+      ? previewCatalogPrintingDetail("00000000-0000-4000-8000-000000000101")?.printing
+      : null;
+  const face = artwork?.faces[0];
   return {
     collection: { ...found, isDefault: found.id === defaultCollectionId },
+    background:
+      artwork && face
+        ? {
+            kind: "printing",
+            siteId: null,
+            printingId: artwork.printingId,
+            faceIndex: face.faceIndex,
+            label: face.name,
+            imageUrl: face.artCropUri ?? face.imageNormalUri,
+          }
+        : { ...DEFAULT_COLLECTION_BACKGROUND },
+    siteBackgrounds: [],
+    valueYesterday: null,
     permissions: {
       canEdit: true,
       canArchive: !found.isDefault,
@@ -286,38 +315,9 @@ export function previewCollectionInventory(
     collectionId === PREVIEW_COLLECTION_ID ? PREVIEW_BALANCES.map((item) => ({ ...item })) : [];
   const query = filters.query?.toLocaleLowerCase("en-US") ?? "";
   balances = balances.filter((item) => {
-    if (
-      query &&
-      ![
-        item.printing.name,
-        item.printing.setName,
-        item.printing.setCode,
-        item.printing.collectorNumber,
-      ]
-        .join(" ")
-        .toLocaleLowerCase("en-US")
-        .includes(query)
-    ) {
-      return false;
-    }
+    const catalogItem = previewCatalogPrintingDetail(item.printing.printingId)?.printing;
+    if (!catalogItem || (query && !previewCatalogMatchesText(catalogItem, query))) return false;
     return evaluateFilterGroup(filters.filters ?? EMPTY_FILTER_GROUP, (rule: FilterRule) => {
-      const selected = Array.isArray(rule.value)
-        ? rule.value.map((value) => value.toLowerCase())
-        : [];
-      const actual =
-        rule.field === "set"
-          ? [item.printing.setCode.toLowerCase()]
-          : rule.field === "finish"
-            ? [item.finish]
-            : rule.field === "condition"
-              ? [item.condition]
-              : rule.field === "rarity" && item.printing.rarity
-                ? [item.printing.rarity]
-                : rule.field === "cardColor"
-                  ? item.printing.colors
-                  : rule.field === "colorIdentity"
-                    ? item.printing.colorIdentity
-                    : [];
       if (rule.field === "ownedQuantity") {
         const range = rule.value as RangeFilterValue;
         return (
@@ -325,17 +325,23 @@ export function previewCollectionInventory(
           (range.max === null || item.quantity <= range.max)
         );
       }
-      if (!actual.length && !selected.length) return true;
-      const overlap = selected.some((value) =>
-        actual.map((entry) => entry.toLowerCase()).includes(value),
-      );
-      return rule.comparator === "isNot" || rule.comparator === "excludes" ? !overlap : overlap;
+      if (rule.field === "condition") {
+        const matches = Array.isArray(rule.value) && rule.value.includes(item.condition);
+        return rule.comparator === "isNot" ? !matches : matches;
+      }
+      return previewCatalogMatchesRule({ ...catalogItem, finishes: [item.finish] }, rule);
     });
   });
   balances.sort((left, right) => {
     if (filters.sort === "quantity_desc") return right.quantity - left.quantity;
     if (filters.sort === "value_desc") {
-      return (right.price.total?.amount ?? "").localeCompare(left.price.total?.amount ?? "");
+      return left.price.total === null
+        ? right.price.total === null
+          ? 0
+          : 1
+        : right.price.total === null
+          ? -1
+          : Number(right.price.total.amount) - Number(left.price.total.amount);
     }
     if (filters.sort === "updated_desc") return right.updatedAt.localeCompare(left.updatedAt);
     return (

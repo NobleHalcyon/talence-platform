@@ -1,0 +1,2059 @@
+[
+  {
+    "sets": [
+      {
+        "id": "b314f553-8f07-4ba9-96c8-16be7784eff3",
+        "code": "unf",
+        "name": "Unfinity",
+        "released_at": "2022-10-07"
+      }
+    ],
+    "printed": [
+      {
+        "name": "A Real Handful",
+        "text": "As long as one or more hands are touching A Real Handful, it gets +2/+2.\nAs long as two or more hands are touching A Real Handful, it has menace.\nAs long as three or more hands are touching A Real Handful, it has lifelink.",
+        "manaCost": "{3}{B}",
+        "typeLine": "Creature – Alien Child Guest",
+        "faceIndex": 0,
+        "manaValue": 4,
+        "sourcePrintingId": "ef3e053a-1287-4f4d-b1c2-daf0819c9230",
+        "sourceCollectorNumber": "87"
+      }
+    ],
+    "rulings": [
+      {
+        "date": "2022-10-07",
+        "text": "Bonuses will turn on and off as the number of hands touching A Real Handful changes. Touching A Real Handful isn’t a game action, so it doesn’t use the stack. You can just do it at any time."
+      },
+      {
+        "date": "2022-10-07",
+        "text": "Generally, only hands attached to humans count for these abilities. Hands of cards don’t count, nor do hands of clocks, hands of dolls, and so on. Every hand that touches A Real Handful must do so willingly."
+      },
+      {
+        "date": "2022-10-07",
+        "text": "Lifelink matters only as damage is dealt."
+      },
+      {
+        "date": "2022-10-07",
+        "text": "Menace matters only as blockers are being declared. If A Real Handful doesn’t have menace and is blocked by one creature, giving it menace won’t change or undo that block."
+      },
+      {
+        "date": "2022-10-07",
+        "text": "Pay attention to whether the +2/+2 bonus is applying or not. Damage can suddenly become lethal if A Real Handful loses the bonus after damage has been dealt to it."
+      },
+      {
+        "date": "2022-10-07",
+        "text": "The same hand can be touching multiple A Real Handfuls at the same time."
+      }
+    ],
+    "printing": {
+      "cardId": "94e675d9-f426-4c36-aade-698967e1ed78",
+      "printingId": "1bc45d25-b74e-4a59-a00d-0db53651386c",
+      "name": "A Real Handful",
+      "oracleName": "A Real Handful",
+      "printedName": null,
+      "manaCost": "{3}{B}",
+      "manaValue": 4,
+      "typeLine": "Creature — Alien Child Guest",
+      "oracleText": "As long as one or more hands are touching this creature, it gets +2/+2.\nAs long as two or more hands are touching this creature, it has menace.\nAs long as three or more hands are touching this creature, it has lifelink.",
+      "colors": ["B"],
+      "colorIdentity": ["B"],
+      "keywords": [],
+      "set": {
+        "id": "b314f553-8f07-4ba9-96c8-16be7784eff3",
+        "code": "unf",
+        "name": "Unfinity",
+        "setType": null,
+        "releasedAt": null,
+        "cardCount": null,
+        "digital": false,
+        "iconSvgUri": null
+      },
+      "collectorNumber": "373",
+      "language": "en",
+      "rarity": "uncommon",
+      "layout": "normal",
+      "releasedAt": "2022-10-07",
+      "digital": false,
+      "promo": false,
+      "oversized": false,
+      "finishes": ["foil"],
+      "artist": "Tomek Larek",
+      "providerUri": "https://scryfall.com/card/unf/373/a-real-handful?utm_source=api",
+      "faces": [
+        {
+          "id": "88a81d2f-b0d2-563b-9f67-5531b47878d5",
+          "faceIndex": 0,
+          "name": "A Real Handful",
+          "manaCost": "{3}{B}",
+          "typeLine": "Creature — Alien Child Guest",
+          "oracleText": "As long as one or more hands are touching this creature, it gets +2/+2.\nAs long as two or more hands are touching this creature, it has menace.\nAs long as three or more hands are touching this creature, it has lifelink.",
+          "colors": ["B"],
+          "power": "1",
+          "toughness": "1",
+          "loyalty": null,
+          "defense": null,
+          "artist": "Tomek Larek",
+          "imageSmallUri": "https://cards.scryfall.io/small/front/1/b/1bc45d25-b74e-4a59-a00d-0db53651386c.jpg?1783920409",
+          "imageNormalUri": "https://cards.scryfall.io/normal/front/1/b/1bc45d25-b74e-4a59-a00d-0db53651386c.jpg?1783920409",
+          "imageLargeUri": "https://cards.scryfall.io/large/front/1/b/1bc45d25-b74e-4a59-a00d-0db53651386c.jpg?1783920409",
+          "imagePngUri": "https://cards.scryfall.io/png/front/1/b/1bc45d25-b74e-4a59-a00d-0db53651386c.png?1783920409",
+          "artCropUri": "https://cards.scryfall.io/art_crop/front/1/b/1bc45d25-b74e-4a59-a00d-0db53651386c.jpg?1783920409"
+        }
+      ],
+      "prices": [
+        {
+          "amount": "0.64",
+          "currency": "EUR",
+          "finish": "foil",
+          "provider": "scryfall",
+          "observedAt": "2026-11-25T22:22:43.605+00:00",
+          "ingestedAt": "2026-11-26T00:54:36+00:00",
+          "staleAfter": "2026-11-27T10:22:43+00:00"
+        },
+        {
+          "amount": "0.41",
+          "currency": "USD",
+          "finish": "foil",
+          "provider": "scryfall",
+          "observedAt": "2026-11-25T22:22:43.605+00:00",
+          "ingestedAt": "2026-11-26T00:54:36+00:00",
+          "staleAfter": "2026-11-27T10:22:43+00:00"
+        }
+      ],
+      "bestPrice": {
+        "amount": "0.41",
+        "currency": "USD",
+        "finish": "foil",
+        "provider": "scryfall",
+        "observedAt": "2026-11-25T22:22:43.605+00:00",
+        "ingestedAt": "2026-11-26T00:54:36+00:00",
+        "staleAfter": "2026-11-27T10:22:43+00:00"
+      },
+      "displayPrices": {
+        "nonfoil": null,
+        "foil": {
+          "amount": "0.41",
+          "currency": "USD",
+          "finish": "foil",
+          "provider": "scryfall",
+          "observedAt": "2026-11-25T22:22:43.605+00:00",
+          "ingestedAt": "2026-11-26T00:54:36+00:00",
+          "staleAfter": "2026-11-27T10:22:43+00:00"
+        }
+      }
+    },
+    "variants": [
+      {
+        "id": "1bc45d25-b74e-4a59-a00d-0db53651386c",
+        "artist": "Tomek Larek",
+        "finishes": ["foil"],
+        "language": "en",
+        "oversized": false,
+        "variation": false,
+        "is_full_art": false,
+        "is_textless": false,
+        "promo_types": ["boosterfun", "galaxyfoil"],
+        "border_color": "black",
+        "frame_effects": [],
+        "collector_number": "373"
+      },
+      {
+        "id": "ef3e053a-1287-4f4d-b1c2-daf0819c9230",
+        "artist": "Tomek Larek",
+        "finishes": ["nonfoil", "foil"],
+        "language": "en",
+        "oversized": false,
+        "variation": false,
+        "is_full_art": false,
+        "is_textless": false,
+        "promo_types": [],
+        "border_color": "black",
+        "frame_effects": [],
+        "collector_number": "87"
+      }
+    ],
+    "legalities": [
+      {
+        "legality": "not_legal",
+        "formatCode": "alchemy"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "brawl"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "commander"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "competitivebrawl"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "duel"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "future"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "gladiator"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "historic"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "legacy"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "modern"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "oathbreaker"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "oldschool"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "pauper"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "paupercommander"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "penny"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "pioneer"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "predh"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "premodern"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "standard"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "standardbrawl"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "timeless"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "tlr"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "vintage"
+      }
+    ]
+  },
+  {
+    "sets": [
+      {
+        "id": "b314f553-8f07-4ba9-96c8-16be7784eff3",
+        "code": "unf",
+        "name": "Unfinity",
+        "released_at": "2022-10-07"
+      }
+    ],
+    "printed": [
+      {
+        "name": "A Real Handful",
+        "text": "As long as one or more hands are touching A Real Handful, it gets +2/+2.\nAs long as two or more hands are touching A Real Handful, it has menace.\nAs long as three or more hands are touching A Real Handful, it has lifelink.",
+        "manaCost": "{3}{B}",
+        "typeLine": "Creature – Alien Child Guest",
+        "faceIndex": 0,
+        "manaValue": 4,
+        "sourcePrintingId": null,
+        "sourceCollectorNumber": null
+      }
+    ],
+    "rulings": [
+      {
+        "date": "2022-10-07",
+        "text": "Bonuses will turn on and off as the number of hands touching A Real Handful changes. Touching A Real Handful isn’t a game action, so it doesn’t use the stack. You can just do it at any time."
+      },
+      {
+        "date": "2022-10-07",
+        "text": "Generally, only hands attached to humans count for these abilities. Hands of cards don’t count, nor do hands of clocks, hands of dolls, and so on. Every hand that touches A Real Handful must do so willingly."
+      },
+      {
+        "date": "2022-10-07",
+        "text": "Lifelink matters only as damage is dealt."
+      },
+      {
+        "date": "2022-10-07",
+        "text": "Menace matters only as blockers are being declared. If A Real Handful doesn’t have menace and is blocked by one creature, giving it menace won’t change or undo that block."
+      },
+      {
+        "date": "2022-10-07",
+        "text": "Pay attention to whether the +2/+2 bonus is applying or not. Damage can suddenly become lethal if A Real Handful loses the bonus after damage has been dealt to it."
+      },
+      {
+        "date": "2022-10-07",
+        "text": "The same hand can be touching multiple A Real Handfuls at the same time."
+      }
+    ],
+    "printing": {
+      "cardId": "94e675d9-f426-4c36-aade-698967e1ed78",
+      "printingId": "ef3e053a-1287-4f4d-b1c2-daf0819c9230",
+      "name": "A Real Handful",
+      "oracleName": "A Real Handful",
+      "printedName": null,
+      "manaCost": "{3}{B}",
+      "manaValue": 4,
+      "typeLine": "Creature — Alien Child Guest",
+      "oracleText": "As long as one or more hands are touching this creature, it gets +2/+2.\nAs long as two or more hands are touching this creature, it has menace.\nAs long as three or more hands are touching this creature, it has lifelink.",
+      "colors": ["B"],
+      "colorIdentity": ["B"],
+      "keywords": [],
+      "set": {
+        "id": "b314f553-8f07-4ba9-96c8-16be7784eff3",
+        "code": "unf",
+        "name": "Unfinity",
+        "setType": null,
+        "releasedAt": null,
+        "cardCount": null,
+        "digital": false,
+        "iconSvgUri": null
+      },
+      "collectorNumber": "87",
+      "language": "en",
+      "rarity": "uncommon",
+      "layout": "normal",
+      "releasedAt": "2022-10-07",
+      "digital": false,
+      "promo": false,
+      "oversized": false,
+      "finishes": ["nonfoil", "foil"],
+      "artist": "Tomek Larek",
+      "providerUri": "https://scryfall.com/card/unf/87/a-real-handful?utm_source=api",
+      "faces": [
+        {
+          "id": "3c639f54-530f-5b21-82bf-317ce3f3060d",
+          "faceIndex": 0,
+          "name": "A Real Handful",
+          "manaCost": "{3}{B}",
+          "typeLine": "Creature — Alien Child Guest",
+          "oracleText": "As long as one or more hands are touching this creature, it gets +2/+2.\nAs long as two or more hands are touching this creature, it has menace.\nAs long as three or more hands are touching this creature, it has lifelink.",
+          "colors": ["B"],
+          "power": "1",
+          "toughness": "1",
+          "loyalty": null,
+          "defense": null,
+          "artist": "Tomek Larek",
+          "imageSmallUri": "https://cards.scryfall.io/small/front/e/f/ef3e053a-1287-4f4d-b1c2-daf0819c9230.jpg?1783920578",
+          "imageNormalUri": "https://cards.scryfall.io/normal/front/e/f/ef3e053a-1287-4f4d-b1c2-daf0819c9230.jpg?1783920578",
+          "imageLargeUri": "https://cards.scryfall.io/large/front/e/f/ef3e053a-1287-4f4d-b1c2-daf0819c9230.jpg?1783920578",
+          "imagePngUri": "https://cards.scryfall.io/png/front/e/f/ef3e053a-1287-4f4d-b1c2-daf0819c9230.png?1783920578",
+          "artCropUri": "https://cards.scryfall.io/art_crop/front/e/f/ef3e053a-1287-4f4d-b1c2-daf0819c9230.jpg?1783920578"
+        }
+      ],
+      "prices": [
+        {
+          "amount": "0.08",
+          "currency": "EUR",
+          "finish": "nonfoil",
+          "provider": "scryfall",
+          "observedAt": "2026-11-25T22:22:43.605+00:00",
+          "ingestedAt": "2026-11-26T00:54:36+00:00",
+          "staleAfter": "2026-11-27T10:22:43+00:00"
+        },
+        {
+          "amount": "0.17",
+          "currency": "EUR",
+          "finish": "foil",
+          "provider": "scryfall",
+          "observedAt": "2026-11-25T22:22:43.605+00:00",
+          "ingestedAt": "2026-11-26T00:54:36+00:00",
+          "staleAfter": "2026-11-27T10:22:43+00:00"
+        },
+        {
+          "amount": "0.07",
+          "currency": "USD",
+          "finish": "nonfoil",
+          "provider": "scryfall",
+          "observedAt": "2026-11-25T22:22:43.605+00:00",
+          "ingestedAt": "2026-11-26T00:54:36+00:00",
+          "staleAfter": "2026-11-27T10:22:43+00:00"
+        },
+        {
+          "amount": "0.23",
+          "currency": "USD",
+          "finish": "foil",
+          "provider": "scryfall",
+          "observedAt": "2026-11-25T22:22:43.605+00:00",
+          "ingestedAt": "2026-11-26T00:54:36+00:00",
+          "staleAfter": "2026-11-27T10:22:43+00:00"
+        }
+      ],
+      "bestPrice": {
+        "amount": "0.07",
+        "currency": "USD",
+        "finish": "nonfoil",
+        "provider": "scryfall",
+        "observedAt": "2026-11-25T22:22:43.605+00:00",
+        "ingestedAt": "2026-11-26T00:54:36+00:00",
+        "staleAfter": "2026-11-27T10:22:43+00:00"
+      },
+      "displayPrices": {
+        "nonfoil": {
+          "amount": "0.07",
+          "currency": "USD",
+          "finish": "nonfoil",
+          "provider": "scryfall",
+          "observedAt": "2026-11-25T22:22:43.605+00:00",
+          "ingestedAt": "2026-11-26T00:54:36+00:00",
+          "staleAfter": "2026-11-27T10:22:43+00:00"
+        },
+        "foil": {
+          "amount": "0.17",
+          "currency": "EUR",
+          "finish": "foil",
+          "provider": "scryfall",
+          "observedAt": "2026-11-25T22:22:43.605+00:00",
+          "ingestedAt": "2026-11-26T00:54:36+00:00",
+          "staleAfter": "2026-11-27T10:22:43+00:00"
+        }
+      }
+    },
+    "variants": [
+      {
+        "id": "1bc45d25-b74e-4a59-a00d-0db53651386c",
+        "artist": "Tomek Larek",
+        "finishes": ["foil"],
+        "language": "en",
+        "oversized": false,
+        "variation": false,
+        "is_full_art": false,
+        "is_textless": false,
+        "promo_types": ["boosterfun", "galaxyfoil"],
+        "border_color": "black",
+        "frame_effects": [],
+        "collector_number": "373"
+      },
+      {
+        "id": "ef3e053a-1287-4f4d-b1c2-daf0819c9230",
+        "artist": "Tomek Larek",
+        "finishes": ["nonfoil", "foil"],
+        "language": "en",
+        "oversized": false,
+        "variation": false,
+        "is_full_art": false,
+        "is_textless": false,
+        "promo_types": [],
+        "border_color": "black",
+        "frame_effects": [],
+        "collector_number": "87"
+      }
+    ],
+    "legalities": [
+      {
+        "legality": "not_legal",
+        "formatCode": "alchemy"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "brawl"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "commander"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "competitivebrawl"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "duel"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "future"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "gladiator"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "historic"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "legacy"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "modern"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "oathbreaker"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "oldschool"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "pauper"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "paupercommander"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "penny"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "pioneer"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "predh"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "premodern"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "standard"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "standardbrawl"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "timeless"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "tlr"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "vintage"
+      }
+    ]
+  },
+  {
+    "sets": [
+      {
+        "id": "f35f5dd8-5b95-4f52-bbe7-1c62909a8d08",
+        "code": "40k",
+        "name": "Warhammer 40,000 Commander",
+        "released_at": "2022-10-07"
+      }
+    ],
+    "printed": [
+      {
+        "name": "Abaddon the Despoiler",
+        "text": "Trample\nMark of Chaos Ascendant — During your turn, spells you cast from your hand with mana value X or less have cascade, where X is the total amount of life your opponents have lost this turn.",
+        "manaCost": "{2}{U}{B}{R}",
+        "typeLine": "Legendary Creature – Astartes Warrior",
+        "faceIndex": 0,
+        "manaValue": 5,
+        "sourcePrintingId": null,
+        "sourceCollectorNumber": null
+      }
+    ],
+    "rulings": [],
+    "printing": {
+      "cardId": "8dedb9a7-0afa-4dff-b124-2344c170f11a",
+      "printingId": "a78ab8fe-4499-4860-87d3-f8707398c00c",
+      "name": "Abaddon the Despoiler",
+      "oracleName": "Abaddon the Despoiler",
+      "printedName": null,
+      "manaCost": "{2}{U}{B}{R}",
+      "manaValue": 5,
+      "typeLine": "Legendary Creature — Astartes Warrior",
+      "oracleText": "Trample\nMark of Chaos Ascendant — During your turn, spells you cast from your hand with mana value X or less have cascade, where X is the total amount of life your opponents have lost this turn.",
+      "colors": ["B", "R", "U"],
+      "colorIdentity": ["B", "R", "U"],
+      "keywords": ["Mark of Chaos Ascendant", "Trample"],
+      "set": {
+        "id": "f35f5dd8-5b95-4f52-bbe7-1c62909a8d08",
+        "code": "40k",
+        "name": "Warhammer 40,000 Commander",
+        "setType": null,
+        "releasedAt": null,
+        "cardCount": null,
+        "digital": false,
+        "iconSvgUri": null
+      },
+      "collectorNumber": "171",
+      "language": "en",
+      "rarity": "mythic",
+      "layout": "normal",
+      "releasedAt": "2022-10-07",
+      "digital": false,
+      "promo": false,
+      "oversized": false,
+      "finishes": ["foil"],
+      "artist": "Johan Grenier",
+      "providerUri": "https://scryfall.com/card/40k/171/abaddon-the-despoiler?utm_source=api",
+      "faces": [
+        {
+          "id": "956b5569-1b8c-5fcc-94a5-620192e9b2f0",
+          "faceIndex": 0,
+          "name": "Abaddon the Despoiler",
+          "manaCost": "{2}{U}{B}{R}",
+          "typeLine": "Legendary Creature — Astartes Warrior",
+          "oracleText": "Trample\nMark of Chaos Ascendant — During your turn, spells you cast from your hand with mana value X or less have cascade, where X is the total amount of life your opponents have lost this turn.",
+          "colors": ["B", "R", "U"],
+          "power": "5",
+          "toughness": "5",
+          "loyalty": null,
+          "defense": null,
+          "artist": "Johan Grenier",
+          "imageSmallUri": "https://cards.scryfall.io/small/front/a/7/a78ab8fe-4499-4860-87d3-f8707398c00c.jpg?1783920808",
+          "imageNormalUri": "https://cards.scryfall.io/normal/front/a/7/a78ab8fe-4499-4860-87d3-f8707398c00c.jpg?1783920808",
+          "imageLargeUri": "https://cards.scryfall.io/large/front/a/7/a78ab8fe-4499-4860-87d3-f8707398c00c.jpg?1783920808",
+          "imagePngUri": "https://cards.scryfall.io/png/front/a/7/a78ab8fe-4499-4860-87d3-f8707398c00c.png?1783920808",
+          "artCropUri": "https://cards.scryfall.io/art_crop/front/a/7/a78ab8fe-4499-4860-87d3-f8707398c00c.jpg?1783920808"
+        }
+      ],
+      "prices": [
+        {
+          "amount": "0.98",
+          "currency": "EUR",
+          "finish": "foil",
+          "provider": "scryfall",
+          "observedAt": "2026-11-25T22:22:43.605+00:00",
+          "ingestedAt": "2026-11-26T00:54:36+00:00",
+          "staleAfter": "2026-11-27T10:22:43+00:00"
+        },
+        {
+          "amount": "1.81",
+          "currency": "USD",
+          "finish": "foil",
+          "provider": "scryfall",
+          "observedAt": "2026-11-25T22:22:43.605+00:00",
+          "ingestedAt": "2026-11-26T00:54:36+00:00",
+          "staleAfter": "2026-11-27T10:22:43+00:00"
+        }
+      ],
+      "bestPrice": {
+        "amount": "1.81",
+        "currency": "USD",
+        "finish": "foil",
+        "provider": "scryfall",
+        "observedAt": "2026-11-25T22:22:43.605+00:00",
+        "ingestedAt": "2026-11-26T00:54:36+00:00",
+        "staleAfter": "2026-11-27T10:22:43+00:00"
+      },
+      "displayPrices": {
+        "nonfoil": null,
+        "foil": {
+          "amount": "0.98",
+          "currency": "EUR",
+          "finish": "foil",
+          "provider": "scryfall",
+          "observedAt": "2026-11-25T22:22:43.605+00:00",
+          "ingestedAt": "2026-11-26T00:54:36+00:00",
+          "staleAfter": "2026-11-27T10:22:43+00:00"
+        }
+      }
+    },
+    "variants": [
+      {
+        "id": "a78ab8fe-4499-4860-87d3-f8707398c00c",
+        "artist": "Johan Grenier",
+        "finishes": ["foil"],
+        "language": "en",
+        "oversized": false,
+        "variation": false,
+        "is_full_art": false,
+        "is_textless": false,
+        "promo_types": ["universesbeyond"],
+        "border_color": "black",
+        "frame_effects": ["legendary"],
+        "collector_number": "171"
+      },
+      {
+        "id": "2dbe9f43-a95c-4493-9b95-bff69497cd66",
+        "artist": "Johan Grenier",
+        "finishes": ["foil"],
+        "language": "en",
+        "oversized": false,
+        "variation": false,
+        "is_full_art": false,
+        "is_textless": false,
+        "promo_types": ["surgefoil", "thick", "universesbeyond"],
+        "border_color": "black",
+        "frame_effects": ["legendary", "inverted", "etched"],
+        "collector_number": "178"
+      },
+      {
+        "id": "c9f1fc97-00c0-492b-a4a3-b179afc2f95d",
+        "artist": "Johan Grenier",
+        "finishes": ["foil"],
+        "language": "en",
+        "oversized": false,
+        "variation": false,
+        "is_full_art": false,
+        "is_textless": false,
+        "promo_types": ["surgefoil", "universesbeyond"],
+        "border_color": "black",
+        "frame_effects": ["legendary"],
+        "collector_number": "2"
+      },
+      {
+        "id": "de313e48-4e68-48ea-973e-37aef5b9c1d0",
+        "artist": "Johan Grenier",
+        "finishes": ["etched"],
+        "language": "en",
+        "oversized": false,
+        "variation": false,
+        "is_full_art": false,
+        "is_textless": false,
+        "promo_types": ["thick", "universesbeyond"],
+        "border_color": "black",
+        "frame_effects": ["legendary", "inverted", "etched"],
+        "collector_number": "319"
+      }
+    ],
+    "legalities": [
+      {
+        "legality": "not_legal",
+        "formatCode": "alchemy"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "brawl"
+      },
+      {
+        "legality": "legal",
+        "formatCode": "commander"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "competitivebrawl"
+      },
+      {
+        "legality": "legal",
+        "formatCode": "duel"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "future"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "gladiator"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "historic"
+      },
+      {
+        "legality": "legal",
+        "formatCode": "legacy"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "modern"
+      },
+      {
+        "legality": "legal",
+        "formatCode": "oathbreaker"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "oldschool"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "pauper"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "paupercommander"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "penny"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "pioneer"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "predh"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "premodern"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "standard"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "standardbrawl"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "timeless"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "tlr"
+      },
+      {
+        "legality": "legal",
+        "formatCode": "vintage"
+      }
+    ]
+  },
+  {
+    "sets": [
+      {
+        "id": "f35f5dd8-5b95-4f52-bbe7-1c62909a8d08",
+        "code": "40k",
+        "name": "Warhammer 40,000 Commander",
+        "released_at": "2022-10-07"
+      }
+    ],
+    "printed": [
+      {
+        "name": "Abaddon the Despoiler",
+        "text": "Trample\nMark of Chaos Ascendant — During your turn, spells you cast from your hand with mana value X or less have cascade, where X is the total amount of life your opponents have lost this turn.",
+        "manaCost": "{2}{U}{B}{R}",
+        "typeLine": "Legendary Creature – Astartes Warrior",
+        "faceIndex": 0,
+        "manaValue": 5,
+        "sourcePrintingId": null,
+        "sourceCollectorNumber": null
+      }
+    ],
+    "rulings": [],
+    "printing": {
+      "cardId": "8dedb9a7-0afa-4dff-b124-2344c170f11a",
+      "printingId": "2dbe9f43-a95c-4493-9b95-bff69497cd66",
+      "name": "Abaddon the Despoiler",
+      "oracleName": "Abaddon the Despoiler",
+      "printedName": null,
+      "manaCost": "{2}{U}{B}{R}",
+      "manaValue": 5,
+      "typeLine": "Legendary Creature — Astartes Warrior",
+      "oracleText": "Trample\nMark of Chaos Ascendant — During your turn, spells you cast from your hand with mana value X or less have cascade, where X is the total amount of life your opponents have lost this turn.",
+      "colors": ["B", "R", "U"],
+      "colorIdentity": ["B", "R", "U"],
+      "keywords": ["Mark of Chaos Ascendant", "Trample"],
+      "set": {
+        "id": "f35f5dd8-5b95-4f52-bbe7-1c62909a8d08",
+        "code": "40k",
+        "name": "Warhammer 40,000 Commander",
+        "setType": null,
+        "releasedAt": null,
+        "cardCount": null,
+        "digital": false,
+        "iconSvgUri": null
+      },
+      "collectorNumber": "178",
+      "language": "en",
+      "rarity": "mythic",
+      "layout": "normal",
+      "releasedAt": "2022-10-07",
+      "digital": false,
+      "promo": false,
+      "oversized": false,
+      "finishes": ["foil"],
+      "artist": "Johan Grenier",
+      "providerUri": "https://scryfall.com/card/40k/178/abaddon-the-despoiler?utm_source=api",
+      "faces": [
+        {
+          "id": "ad0fed9b-7199-566d-a5c8-59b35bf143d0",
+          "faceIndex": 0,
+          "name": "Abaddon the Despoiler",
+          "manaCost": "{2}{U}{B}{R}",
+          "typeLine": "Legendary Creature — Astartes Warrior",
+          "oracleText": "Trample\nMark of Chaos Ascendant — During your turn, spells you cast from your hand with mana value X or less have cascade, where X is the total amount of life your opponents have lost this turn.",
+          "colors": ["B", "R", "U"],
+          "power": "5",
+          "toughness": "5",
+          "loyalty": null,
+          "defense": null,
+          "artist": "Johan Grenier",
+          "imageSmallUri": "https://cards.scryfall.io/small/front/2/d/2dbe9f43-a95c-4493-9b95-bff69497cd66.jpg?1783920805",
+          "imageNormalUri": "https://cards.scryfall.io/normal/front/2/d/2dbe9f43-a95c-4493-9b95-bff69497cd66.jpg?1783920805",
+          "imageLargeUri": "https://cards.scryfall.io/large/front/2/d/2dbe9f43-a95c-4493-9b95-bff69497cd66.jpg?1783920805",
+          "imagePngUri": "https://cards.scryfall.io/png/front/2/d/2dbe9f43-a95c-4493-9b95-bff69497cd66.png?1783920805",
+          "artCropUri": "https://cards.scryfall.io/art_crop/front/2/d/2dbe9f43-a95c-4493-9b95-bff69497cd66.jpg?1783920805"
+        }
+      ],
+      "prices": [
+        {
+          "amount": "1.52",
+          "currency": "EUR",
+          "finish": "foil",
+          "provider": "scryfall",
+          "observedAt": "2026-11-25T22:22:43.605+00:00",
+          "ingestedAt": "2026-11-26T00:54:36+00:00",
+          "staleAfter": "2026-11-27T10:22:43+00:00"
+        },
+        {
+          "amount": "2.76",
+          "currency": "USD",
+          "finish": "foil",
+          "provider": "scryfall",
+          "observedAt": "2026-11-25T22:22:43.605+00:00",
+          "ingestedAt": "2026-11-26T00:54:36+00:00",
+          "staleAfter": "2026-11-27T10:22:43+00:00"
+        }
+      ],
+      "bestPrice": {
+        "amount": "2.76",
+        "currency": "USD",
+        "finish": "foil",
+        "provider": "scryfall",
+        "observedAt": "2026-11-25T22:22:43.605+00:00",
+        "ingestedAt": "2026-11-26T00:54:36+00:00",
+        "staleAfter": "2026-11-27T10:22:43+00:00"
+      },
+      "displayPrices": {
+        "nonfoil": null,
+        "foil": {
+          "amount": "1.52",
+          "currency": "EUR",
+          "finish": "foil",
+          "provider": "scryfall",
+          "observedAt": "2026-11-25T22:22:43.605+00:00",
+          "ingestedAt": "2026-11-26T00:54:36+00:00",
+          "staleAfter": "2026-11-27T10:22:43+00:00"
+        }
+      }
+    },
+    "variants": [
+      {
+        "id": "a78ab8fe-4499-4860-87d3-f8707398c00c",
+        "artist": "Johan Grenier",
+        "finishes": ["foil"],
+        "language": "en",
+        "oversized": false,
+        "variation": false,
+        "is_full_art": false,
+        "is_textless": false,
+        "promo_types": ["universesbeyond"],
+        "border_color": "black",
+        "frame_effects": ["legendary"],
+        "collector_number": "171"
+      },
+      {
+        "id": "2dbe9f43-a95c-4493-9b95-bff69497cd66",
+        "artist": "Johan Grenier",
+        "finishes": ["foil"],
+        "language": "en",
+        "oversized": false,
+        "variation": false,
+        "is_full_art": false,
+        "is_textless": false,
+        "promo_types": ["surgefoil", "thick", "universesbeyond"],
+        "border_color": "black",
+        "frame_effects": ["legendary", "inverted", "etched"],
+        "collector_number": "178"
+      },
+      {
+        "id": "c9f1fc97-00c0-492b-a4a3-b179afc2f95d",
+        "artist": "Johan Grenier",
+        "finishes": ["foil"],
+        "language": "en",
+        "oversized": false,
+        "variation": false,
+        "is_full_art": false,
+        "is_textless": false,
+        "promo_types": ["surgefoil", "universesbeyond"],
+        "border_color": "black",
+        "frame_effects": ["legendary"],
+        "collector_number": "2"
+      },
+      {
+        "id": "de313e48-4e68-48ea-973e-37aef5b9c1d0",
+        "artist": "Johan Grenier",
+        "finishes": ["etched"],
+        "language": "en",
+        "oversized": false,
+        "variation": false,
+        "is_full_art": false,
+        "is_textless": false,
+        "promo_types": ["thick", "universesbeyond"],
+        "border_color": "black",
+        "frame_effects": ["legendary", "inverted", "etched"],
+        "collector_number": "319"
+      }
+    ],
+    "legalities": [
+      {
+        "legality": "not_legal",
+        "formatCode": "alchemy"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "brawl"
+      },
+      {
+        "legality": "legal",
+        "formatCode": "commander"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "competitivebrawl"
+      },
+      {
+        "legality": "legal",
+        "formatCode": "duel"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "future"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "gladiator"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "historic"
+      },
+      {
+        "legality": "legal",
+        "formatCode": "legacy"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "modern"
+      },
+      {
+        "legality": "legal",
+        "formatCode": "oathbreaker"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "oldschool"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "pauper"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "paupercommander"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "penny"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "pioneer"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "predh"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "premodern"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "standard"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "standardbrawl"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "timeless"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "tlr"
+      },
+      {
+        "legality": "legal",
+        "formatCode": "vintage"
+      }
+    ]
+  },
+  {
+    "sets": [
+      {
+        "id": "f35f5dd8-5b95-4f52-bbe7-1c62909a8d08",
+        "code": "40k",
+        "name": "Warhammer 40,000 Commander",
+        "released_at": "2022-10-07"
+      }
+    ],
+    "printed": [
+      {
+        "name": "Abaddon the Despoiler",
+        "text": "Trample\nMark of Chaos Ascendant — During your turn, spells you cast from your hand with mana value X or less have cascade, where X is the total amount of life your opponents have lost this turn.",
+        "manaCost": "{2}{U}{B}{R}",
+        "typeLine": "Legendary Creature – Astartes Warrior",
+        "faceIndex": 0,
+        "manaValue": 5,
+        "sourcePrintingId": "2dbe9f43-a95c-4493-9b95-bff69497cd66",
+        "sourceCollectorNumber": "178"
+      }
+    ],
+    "rulings": [],
+    "printing": {
+      "cardId": "8dedb9a7-0afa-4dff-b124-2344c170f11a",
+      "printingId": "c9f1fc97-00c0-492b-a4a3-b179afc2f95d",
+      "name": "Abaddon the Despoiler",
+      "oracleName": "Abaddon the Despoiler",
+      "printedName": null,
+      "manaCost": "{2}{U}{B}{R}",
+      "manaValue": 5,
+      "typeLine": "Legendary Creature — Astartes Warrior",
+      "oracleText": "Trample\nMark of Chaos Ascendant — During your turn, spells you cast from your hand with mana value X or less have cascade, where X is the total amount of life your opponents have lost this turn.",
+      "colors": ["B", "R", "U"],
+      "colorIdentity": ["B", "R", "U"],
+      "keywords": ["Mark of Chaos Ascendant", "Trample"],
+      "set": {
+        "id": "f35f5dd8-5b95-4f52-bbe7-1c62909a8d08",
+        "code": "40k",
+        "name": "Warhammer 40,000 Commander",
+        "setType": null,
+        "releasedAt": null,
+        "cardCount": null,
+        "digital": false,
+        "iconSvgUri": null
+      },
+      "collectorNumber": "2",
+      "language": "en",
+      "rarity": "mythic",
+      "layout": "normal",
+      "releasedAt": "2022-10-07",
+      "digital": false,
+      "promo": false,
+      "oversized": false,
+      "finishes": ["foil"],
+      "artist": "Johan Grenier",
+      "providerUri": "https://scryfall.com/card/40k/2/abaddon-the-despoiler?utm_source=api",
+      "faces": [
+        {
+          "id": "2356b8e2-9b4e-503f-9a1c-6352f6761515",
+          "faceIndex": 0,
+          "name": "Abaddon the Despoiler",
+          "manaCost": "{2}{U}{B}{R}",
+          "typeLine": "Legendary Creature — Astartes Warrior",
+          "oracleText": "Trample\nMark of Chaos Ascendant — During your turn, spells you cast from your hand with mana value X or less have cascade, where X is the total amount of life your opponents have lost this turn.",
+          "colors": ["B", "R", "U"],
+          "power": "5",
+          "toughness": "5",
+          "loyalty": null,
+          "defense": null,
+          "artist": "Johan Grenier",
+          "imageSmallUri": "https://cards.scryfall.io/small/front/c/9/c9f1fc97-00c0-492b-a4a3-b179afc2f95d.jpg?1783920953",
+          "imageNormalUri": "https://cards.scryfall.io/normal/front/c/9/c9f1fc97-00c0-492b-a4a3-b179afc2f95d.jpg?1783920953",
+          "imageLargeUri": "https://cards.scryfall.io/large/front/c/9/c9f1fc97-00c0-492b-a4a3-b179afc2f95d.jpg?1783920953",
+          "imagePngUri": "https://cards.scryfall.io/png/front/c/9/c9f1fc97-00c0-492b-a4a3-b179afc2f95d.png?1783920953",
+          "artCropUri": "https://cards.scryfall.io/art_crop/front/c/9/c9f1fc97-00c0-492b-a4a3-b179afc2f95d.jpg?1783920953"
+        }
+      ],
+      "prices": [
+        {
+          "amount": "11.29",
+          "currency": "EUR",
+          "finish": "foil",
+          "provider": "scryfall",
+          "observedAt": "2026-11-25T22:22:43.605+00:00",
+          "ingestedAt": "2026-11-26T00:54:36+00:00",
+          "staleAfter": "2026-11-27T10:22:43+00:00"
+        },
+        {
+          "amount": "11.46",
+          "currency": "USD",
+          "finish": "foil",
+          "provider": "scryfall",
+          "observedAt": "2026-11-25T22:22:43.605+00:00",
+          "ingestedAt": "2026-11-26T00:54:36+00:00",
+          "staleAfter": "2026-11-27T10:22:43+00:00"
+        }
+      ],
+      "bestPrice": {
+        "amount": "11.46",
+        "currency": "USD",
+        "finish": "foil",
+        "provider": "scryfall",
+        "observedAt": "2026-11-25T22:22:43.605+00:00",
+        "ingestedAt": "2026-11-26T00:54:36+00:00",
+        "staleAfter": "2026-11-27T10:22:43+00:00"
+      },
+      "displayPrices": {
+        "nonfoil": null,
+        "foil": {
+          "amount": "11.29",
+          "currency": "EUR",
+          "finish": "foil",
+          "provider": "scryfall",
+          "observedAt": "2026-11-25T22:22:43.605+00:00",
+          "ingestedAt": "2026-11-26T00:54:36+00:00",
+          "staleAfter": "2026-11-27T10:22:43+00:00"
+        }
+      }
+    },
+    "variants": [
+      {
+        "id": "a78ab8fe-4499-4860-87d3-f8707398c00c",
+        "artist": "Johan Grenier",
+        "finishes": ["foil"],
+        "language": "en",
+        "oversized": false,
+        "variation": false,
+        "is_full_art": false,
+        "is_textless": false,
+        "promo_types": ["universesbeyond"],
+        "border_color": "black",
+        "frame_effects": ["legendary"],
+        "collector_number": "171"
+      },
+      {
+        "id": "2dbe9f43-a95c-4493-9b95-bff69497cd66",
+        "artist": "Johan Grenier",
+        "finishes": ["foil"],
+        "language": "en",
+        "oversized": false,
+        "variation": false,
+        "is_full_art": false,
+        "is_textless": false,
+        "promo_types": ["surgefoil", "thick", "universesbeyond"],
+        "border_color": "black",
+        "frame_effects": ["legendary", "inverted", "etched"],
+        "collector_number": "178"
+      },
+      {
+        "id": "c9f1fc97-00c0-492b-a4a3-b179afc2f95d",
+        "artist": "Johan Grenier",
+        "finishes": ["foil"],
+        "language": "en",
+        "oversized": false,
+        "variation": false,
+        "is_full_art": false,
+        "is_textless": false,
+        "promo_types": ["surgefoil", "universesbeyond"],
+        "border_color": "black",
+        "frame_effects": ["legendary"],
+        "collector_number": "2"
+      },
+      {
+        "id": "de313e48-4e68-48ea-973e-37aef5b9c1d0",
+        "artist": "Johan Grenier",
+        "finishes": ["etched"],
+        "language": "en",
+        "oversized": false,
+        "variation": false,
+        "is_full_art": false,
+        "is_textless": false,
+        "promo_types": ["thick", "universesbeyond"],
+        "border_color": "black",
+        "frame_effects": ["legendary", "inverted", "etched"],
+        "collector_number": "319"
+      }
+    ],
+    "legalities": [
+      {
+        "legality": "not_legal",
+        "formatCode": "alchemy"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "brawl"
+      },
+      {
+        "legality": "legal",
+        "formatCode": "commander"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "competitivebrawl"
+      },
+      {
+        "legality": "legal",
+        "formatCode": "duel"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "future"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "gladiator"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "historic"
+      },
+      {
+        "legality": "legal",
+        "formatCode": "legacy"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "modern"
+      },
+      {
+        "legality": "legal",
+        "formatCode": "oathbreaker"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "oldschool"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "pauper"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "paupercommander"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "penny"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "pioneer"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "predh"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "premodern"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "standard"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "standardbrawl"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "timeless"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "tlr"
+      },
+      {
+        "legality": "legal",
+        "formatCode": "vintage"
+      }
+    ]
+  },
+  {
+    "sets": [
+      {
+        "id": "f35f5dd8-5b95-4f52-bbe7-1c62909a8d08",
+        "code": "40k",
+        "name": "Warhammer 40,000 Commander",
+        "released_at": "2022-10-07"
+      }
+    ],
+    "printed": [
+      {
+        "name": "Abaddon the Despoiler",
+        "text": "Trample\nMark of Chaos Ascendant — During your turn, spells you cast from your hand with mana value X or less have cascade, where X is the total amount of life your opponents have lost this turn.",
+        "manaCost": "{2}{U}{B}{R}",
+        "typeLine": "Legendary Creature – Astartes Warrior",
+        "faceIndex": 0,
+        "manaValue": 5,
+        "sourcePrintingId": "2dbe9f43-a95c-4493-9b95-bff69497cd66",
+        "sourceCollectorNumber": "178"
+      }
+    ],
+    "rulings": [],
+    "printing": {
+      "cardId": "8dedb9a7-0afa-4dff-b124-2344c170f11a",
+      "printingId": "de313e48-4e68-48ea-973e-37aef5b9c1d0",
+      "name": "Abaddon the Despoiler",
+      "oracleName": "Abaddon the Despoiler",
+      "printedName": null,
+      "manaCost": "{2}{U}{B}{R}",
+      "manaValue": 5,
+      "typeLine": "Legendary Creature — Astartes Warrior",
+      "oracleText": "Trample\nMark of Chaos Ascendant — During your turn, spells you cast from your hand with mana value X or less have cascade, where X is the total amount of life your opponents have lost this turn.",
+      "colors": ["B", "R", "U"],
+      "colorIdentity": ["B", "R", "U"],
+      "keywords": ["Mark of Chaos Ascendant", "Trample"],
+      "set": {
+        "id": "f35f5dd8-5b95-4f52-bbe7-1c62909a8d08",
+        "code": "40k",
+        "name": "Warhammer 40,000 Commander",
+        "setType": null,
+        "releasedAt": null,
+        "cardCount": null,
+        "digital": false,
+        "iconSvgUri": null
+      },
+      "collectorNumber": "319",
+      "language": "en",
+      "rarity": "mythic",
+      "layout": "normal",
+      "releasedAt": "2022-10-07",
+      "digital": false,
+      "promo": false,
+      "oversized": false,
+      "finishes": ["etched"],
+      "artist": "Johan Grenier",
+      "providerUri": "https://scryfall.com/card/40k/319/abaddon-the-despoiler?utm_source=api",
+      "faces": [
+        {
+          "id": "022b9aac-9d57-5fbc-ba58-9f92bfb7cde6",
+          "faceIndex": 0,
+          "name": "Abaddon the Despoiler",
+          "manaCost": "{2}{U}{B}{R}",
+          "typeLine": "Legendary Creature — Astartes Warrior",
+          "oracleText": "Trample\nMark of Chaos Ascendant — During your turn, spells you cast from your hand with mana value X or less have cascade, where X is the total amount of life your opponents have lost this turn.",
+          "colors": ["B", "R", "U"],
+          "power": "5",
+          "toughness": "5",
+          "loyalty": null,
+          "defense": null,
+          "artist": "Johan Grenier",
+          "imageSmallUri": "https://cards.scryfall.io/small/front/d/e/de313e48-4e68-48ea-973e-37aef5b9c1d0.jpg?1783920672",
+          "imageNormalUri": "https://cards.scryfall.io/normal/front/d/e/de313e48-4e68-48ea-973e-37aef5b9c1d0.jpg?1783920672",
+          "imageLargeUri": "https://cards.scryfall.io/large/front/d/e/de313e48-4e68-48ea-973e-37aef5b9c1d0.jpg?1783920672",
+          "imagePngUri": "https://cards.scryfall.io/png/front/d/e/de313e48-4e68-48ea-973e-37aef5b9c1d0.png?1783920672",
+          "artCropUri": "https://cards.scryfall.io/art_crop/front/d/e/de313e48-4e68-48ea-973e-37aef5b9c1d0.jpg?1783920672"
+        }
+      ],
+      "prices": [
+        {
+          "amount": "0.48",
+          "currency": "USD",
+          "finish": "etched",
+          "provider": "scryfall",
+          "observedAt": "2026-11-25T22:22:43.605+00:00",
+          "ingestedAt": "2026-11-26T00:54:36+00:00",
+          "staleAfter": "2026-11-27T10:22:43+00:00"
+        }
+      ],
+      "bestPrice": {
+        "amount": "0.48",
+        "currency": "USD",
+        "finish": "etched",
+        "provider": "scryfall",
+        "observedAt": "2026-11-25T22:22:43.605+00:00",
+        "ingestedAt": "2026-11-26T00:54:36+00:00",
+        "staleAfter": "2026-11-27T10:22:43+00:00"
+      },
+      "displayPrices": {
+        "nonfoil": null,
+        "foil": null
+      }
+    },
+    "variants": [
+      {
+        "id": "a78ab8fe-4499-4860-87d3-f8707398c00c",
+        "artist": "Johan Grenier",
+        "finishes": ["foil"],
+        "language": "en",
+        "oversized": false,
+        "variation": false,
+        "is_full_art": false,
+        "is_textless": false,
+        "promo_types": ["universesbeyond"],
+        "border_color": "black",
+        "frame_effects": ["legendary"],
+        "collector_number": "171"
+      },
+      {
+        "id": "2dbe9f43-a95c-4493-9b95-bff69497cd66",
+        "artist": "Johan Grenier",
+        "finishes": ["foil"],
+        "language": "en",
+        "oversized": false,
+        "variation": false,
+        "is_full_art": false,
+        "is_textless": false,
+        "promo_types": ["surgefoil", "thick", "universesbeyond"],
+        "border_color": "black",
+        "frame_effects": ["legendary", "inverted", "etched"],
+        "collector_number": "178"
+      },
+      {
+        "id": "c9f1fc97-00c0-492b-a4a3-b179afc2f95d",
+        "artist": "Johan Grenier",
+        "finishes": ["foil"],
+        "language": "en",
+        "oversized": false,
+        "variation": false,
+        "is_full_art": false,
+        "is_textless": false,
+        "promo_types": ["surgefoil", "universesbeyond"],
+        "border_color": "black",
+        "frame_effects": ["legendary"],
+        "collector_number": "2"
+      },
+      {
+        "id": "de313e48-4e68-48ea-973e-37aef5b9c1d0",
+        "artist": "Johan Grenier",
+        "finishes": ["etched"],
+        "language": "en",
+        "oversized": false,
+        "variation": false,
+        "is_full_art": false,
+        "is_textless": false,
+        "promo_types": ["thick", "universesbeyond"],
+        "border_color": "black",
+        "frame_effects": ["legendary", "inverted", "etched"],
+        "collector_number": "319"
+      }
+    ],
+    "legalities": [
+      {
+        "legality": "not_legal",
+        "formatCode": "alchemy"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "brawl"
+      },
+      {
+        "legality": "legal",
+        "formatCode": "commander"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "competitivebrawl"
+      },
+      {
+        "legality": "legal",
+        "formatCode": "duel"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "future"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "gladiator"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "historic"
+      },
+      {
+        "legality": "legal",
+        "formatCode": "legacy"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "modern"
+      },
+      {
+        "legality": "legal",
+        "formatCode": "oathbreaker"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "oldschool"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "pauper"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "paupercommander"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "penny"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "pioneer"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "predh"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "premodern"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "standard"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "standardbrawl"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "timeless"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "tlr"
+      },
+      {
+        "legality": "legal",
+        "formatCode": "vintage"
+      }
+    ]
+  },
+  {
+    "sets": [
+      {
+        "id": "c8bd8520-cd98-45cd-b533-8d40c2087426",
+        "code": "dgm",
+        "name": "Dragon's Maze",
+        "released_at": "2013-05-03"
+      }
+    ],
+    "printed": [
+      {
+        "name": "Exava, Rakdos Blood Witch",
+        "text": "First strike, haste\nUnleash (You may have this creature enter the battlefield with a +1/+1 counter on it. It can't block as long as it has a +1/+1 counter on it.)\nEach other creature you control with a +1/+1 counter on it has haste.",
+        "manaCost": "{2}{B}{R}",
+        "typeLine": "Legendary Creature – Human Cleric",
+        "faceIndex": 0,
+        "manaValue": 4,
+        "sourcePrintingId": null,
+        "sourceCollectorNumber": null
+      }
+    ],
+    "rulings": [
+      {
+        "date": "2013-04-15",
+        "text": "A creature with unleash can’t block if it has any +1/+1 counter on it, not just one put on it by the unleash ability."
+      },
+      {
+        "date": "2013-04-15",
+        "text": "Putting a +1/+1 counter on a creature with unleash that’s already blocking won’t remove it from combat. It will continue to block."
+      },
+      {
+        "date": "2013-04-15",
+        "text": "The unleash ability applies no matter where the creature is entering the battlefield from."
+      },
+      {
+        "date": "2013-04-15",
+        "text": "You make the choice to have the creature with unleash enter the battlefield with a +1/+1 counter or not as it’s entering the battlefield. At that point, it’s too late for a player to respond to the creature spell by trying to counter it, for example."
+      }
+    ],
+    "printing": {
+      "cardId": "524249cd-68d9-472a-89cd-5872641ca6de",
+      "printingId": "6cb72a64-89e7-4b0e-a3d3-1309829071d2",
+      "name": "Exava, Rakdos Blood Witch",
+      "oracleName": "Exava, Rakdos Blood Witch",
+      "printedName": null,
+      "manaCost": "{2}{B}{R}",
+      "manaValue": 4,
+      "typeLine": "Legendary Creature — Human Cleric",
+      "oracleText": "First strike, haste\nUnleash (You may have this creature enter with a +1/+1 counter on it. It can't block as long as it has a +1/+1 counter on it.)\nEach other creature you control with a +1/+1 counter on it has haste.",
+      "colors": ["B", "R"],
+      "colorIdentity": ["B", "R"],
+      "keywords": ["First strike", "Haste", "Unleash"],
+      "set": {
+        "id": "c8bd8520-cd98-45cd-b533-8d40c2087426",
+        "code": "dgm",
+        "name": "Dragon's Maze",
+        "setType": null,
+        "releasedAt": null,
+        "cardCount": null,
+        "digital": false,
+        "iconSvgUri": null
+      },
+      "collectorNumber": "69",
+      "language": "en",
+      "rarity": "rare",
+      "layout": "normal",
+      "releasedAt": "2013-05-03",
+      "digital": false,
+      "promo": false,
+      "oversized": false,
+      "finishes": ["nonfoil", "foil"],
+      "artist": "Aleksi Briclot",
+      "providerUri": "https://scryfall.com/card/dgm/69/exava-rakdos-blood-witch?utm_source=api",
+      "faces": [
+        {
+          "id": "38bb8536-b0a5-5c7a-92a0-605c3b419eec",
+          "faceIndex": 0,
+          "name": "Exava, Rakdos Blood Witch",
+          "manaCost": "{2}{B}{R}",
+          "typeLine": "Legendary Creature — Human Cleric",
+          "oracleText": "First strike, haste\nUnleash (You may have this creature enter with a +1/+1 counter on it. It can't block as long as it has a +1/+1 counter on it.)\nEach other creature you control with a +1/+1 counter on it has haste.",
+          "colors": ["B", "R"],
+          "power": "3",
+          "toughness": "3",
+          "loyalty": null,
+          "defense": null,
+          "artist": "Aleksi Briclot",
+          "imageSmallUri": "https://cards.scryfall.io/small/front/6/c/6cb72a64-89e7-4b0e-a3d3-1309829071d2.jpg?1783940029",
+          "imageNormalUri": "https://cards.scryfall.io/normal/front/6/c/6cb72a64-89e7-4b0e-a3d3-1309829071d2.jpg?1783940029",
+          "imageLargeUri": "https://cards.scryfall.io/large/front/6/c/6cb72a64-89e7-4b0e-a3d3-1309829071d2.jpg?1783940029",
+          "imagePngUri": "https://cards.scryfall.io/png/front/6/c/6cb72a64-89e7-4b0e-a3d3-1309829071d2.png?1783940029",
+          "artCropUri": "https://cards.scryfall.io/art_crop/front/6/c/6cb72a64-89e7-4b0e-a3d3-1309829071d2.jpg?1783940029"
+        }
+      ],
+      "prices": [
+        {
+          "amount": "0.34",
+          "currency": "EUR",
+          "finish": "nonfoil",
+          "provider": "scryfall",
+          "observedAt": "2026-11-25T22:22:43.605+00:00",
+          "ingestedAt": "2026-11-26T00:54:36+00:00",
+          "staleAfter": "2026-11-27T10:22:43+00:00"
+        },
+        {
+          "amount": "1.41",
+          "currency": "EUR",
+          "finish": "foil",
+          "provider": "scryfall",
+          "observedAt": "2026-11-25T22:22:43.605+00:00",
+          "ingestedAt": "2026-11-26T00:54:36+00:00",
+          "staleAfter": "2026-11-27T10:22:43+00:00"
+        },
+        {
+          "amount": "0.02",
+          "currency": "TIX",
+          "finish": "nonfoil",
+          "provider": "scryfall",
+          "observedAt": "2026-11-25T22:22:43.605+00:00",
+          "ingestedAt": "2026-11-26T00:54:36+00:00",
+          "staleAfter": "2026-11-27T10:22:43+00:00"
+        },
+        {
+          "amount": "0.57",
+          "currency": "USD",
+          "finish": "nonfoil",
+          "provider": "scryfall",
+          "observedAt": "2026-11-25T22:22:43.605+00:00",
+          "ingestedAt": "2026-11-26T00:54:36+00:00",
+          "staleAfter": "2026-11-27T10:22:43+00:00"
+        },
+        {
+          "amount": "0.56",
+          "currency": "USD",
+          "finish": "foil",
+          "provider": "scryfall",
+          "observedAt": "2026-11-25T22:22:43.605+00:00",
+          "ingestedAt": "2026-11-26T00:54:36+00:00",
+          "staleAfter": "2026-11-27T10:22:43+00:00"
+        }
+      ],
+      "bestPrice": {
+        "amount": "0.56",
+        "currency": "USD",
+        "finish": "foil",
+        "provider": "scryfall",
+        "observedAt": "2026-11-25T22:22:43.605+00:00",
+        "ingestedAt": "2026-11-26T00:54:36+00:00",
+        "staleAfter": "2026-11-27T10:22:43+00:00"
+      },
+      "displayPrices": {
+        "nonfoil": {
+          "amount": "0.02",
+          "currency": "TIX",
+          "finish": "nonfoil",
+          "provider": "scryfall",
+          "observedAt": "2026-11-25T22:22:43.605+00:00",
+          "ingestedAt": "2026-11-26T00:54:36+00:00",
+          "staleAfter": "2026-11-27T10:22:43+00:00"
+        },
+        "foil": {
+          "amount": "0.56",
+          "currency": "USD",
+          "finish": "foil",
+          "provider": "scryfall",
+          "observedAt": "2026-11-25T22:22:43.605+00:00",
+          "ingestedAt": "2026-11-26T00:54:36+00:00",
+          "staleAfter": "2026-11-27T10:22:43+00:00"
+        }
+      }
+    },
+    "variants": [
+      {
+        "id": "51604e56-8d88-4147-a154-232be2e151f0",
+        "artist": "Aleksi Briclot",
+        "finishes": ["nonfoil", "foil"],
+        "language": "de",
+        "oversized": false,
+        "variation": false,
+        "is_full_art": false,
+        "is_textless": false,
+        "promo_types": [],
+        "border_color": "black",
+        "frame_effects": [],
+        "collector_number": "69"
+      },
+      {
+        "id": "6cb72a64-89e7-4b0e-a3d3-1309829071d2",
+        "artist": "Aleksi Briclot",
+        "finishes": ["nonfoil", "foil"],
+        "language": "en",
+        "oversized": false,
+        "variation": false,
+        "is_full_art": false,
+        "is_textless": false,
+        "promo_types": [],
+        "border_color": "black",
+        "frame_effects": [],
+        "collector_number": "69"
+      },
+      {
+        "id": "17886db3-fe71-4859-b7f9-844312bd49f0",
+        "artist": "Aleksi Briclot",
+        "finishes": ["nonfoil", "foil"],
+        "language": "es",
+        "oversized": false,
+        "variation": false,
+        "is_full_art": false,
+        "is_textless": false,
+        "promo_types": [],
+        "border_color": "black",
+        "frame_effects": [],
+        "collector_number": "69"
+      },
+      {
+        "id": "a8f8c29d-a2c3-4a29-8622-07396c8e1e73",
+        "artist": "Aleksi Briclot",
+        "finishes": ["nonfoil", "foil"],
+        "language": "fr",
+        "oversized": false,
+        "variation": false,
+        "is_full_art": false,
+        "is_textless": false,
+        "promo_types": [],
+        "border_color": "black",
+        "frame_effects": [],
+        "collector_number": "69"
+      },
+      {
+        "id": "8aa69a2d-b5a5-4631-9746-32762d7aff58",
+        "artist": "Aleksi Briclot",
+        "finishes": ["nonfoil", "foil"],
+        "language": "it",
+        "oversized": false,
+        "variation": false,
+        "is_full_art": false,
+        "is_textless": false,
+        "promo_types": [],
+        "border_color": "black",
+        "frame_effects": [],
+        "collector_number": "69"
+      },
+      {
+        "id": "a8576926-84c9-4a32-8314-20f83422e47d",
+        "artist": "Aleksi Briclot",
+        "finishes": ["nonfoil", "foil"],
+        "language": "ja",
+        "oversized": false,
+        "variation": false,
+        "is_full_art": false,
+        "is_textless": false,
+        "promo_types": [],
+        "border_color": "black",
+        "frame_effects": [],
+        "collector_number": "69"
+      },
+      {
+        "id": "acc3f373-4d18-4dd7-bceb-d0a4664865e1",
+        "artist": "Aleksi Briclot",
+        "finishes": ["nonfoil", "foil"],
+        "language": "ko",
+        "oversized": false,
+        "variation": false,
+        "is_full_art": false,
+        "is_textless": false,
+        "promo_types": [],
+        "border_color": "black",
+        "frame_effects": [],
+        "collector_number": "69"
+      },
+      {
+        "id": "2487d57e-28d8-485c-a4fa-97220cc13009",
+        "artist": "Aleksi Briclot",
+        "finishes": ["nonfoil", "foil"],
+        "language": "pt",
+        "oversized": false,
+        "variation": false,
+        "is_full_art": false,
+        "is_textless": false,
+        "promo_types": [],
+        "border_color": "black",
+        "frame_effects": [],
+        "collector_number": "69"
+      },
+      {
+        "id": "4b558fc6-6dc5-4214-b1f0-519fc985e010",
+        "artist": "Aleksi Briclot",
+        "finishes": ["nonfoil", "foil"],
+        "language": "ru",
+        "oversized": false,
+        "variation": false,
+        "is_full_art": false,
+        "is_textless": false,
+        "promo_types": [],
+        "border_color": "black",
+        "frame_effects": [],
+        "collector_number": "69"
+      },
+      {
+        "id": "de072f2f-7118-43fb-aefe-dca8ce5eb0c4",
+        "artist": "Aleksi Briclot",
+        "finishes": ["nonfoil", "foil"],
+        "language": "zhs",
+        "oversized": false,
+        "variation": false,
+        "is_full_art": false,
+        "is_textless": false,
+        "promo_types": [],
+        "border_color": "black",
+        "frame_effects": [],
+        "collector_number": "69"
+      },
+      {
+        "id": "4b9e3f8e-9c6f-493b-bf2e-0b311322b25f",
+        "artist": "Aleksi Briclot",
+        "finishes": ["nonfoil", "foil"],
+        "language": "zht",
+        "oversized": false,
+        "variation": false,
+        "is_full_art": false,
+        "is_textless": false,
+        "promo_types": [],
+        "border_color": "black",
+        "frame_effects": [],
+        "collector_number": "69"
+      }
+    ],
+    "legalities": [
+      {
+        "legality": "not_legal",
+        "formatCode": "alchemy"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "brawl"
+      },
+      {
+        "legality": "legal",
+        "formatCode": "commander"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "competitivebrawl"
+      },
+      {
+        "legality": "legal",
+        "formatCode": "duel"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "future"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "gladiator"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "historic"
+      },
+      {
+        "legality": "legal",
+        "formatCode": "legacy"
+      },
+      {
+        "legality": "legal",
+        "formatCode": "modern"
+      },
+      {
+        "legality": "legal",
+        "formatCode": "oathbreaker"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "oldschool"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "pauper"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "paupercommander"
+      },
+      {
+        "legality": "legal",
+        "formatCode": "penny"
+      },
+      {
+        "legality": "legal",
+        "formatCode": "pioneer"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "predh"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "premodern"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "standard"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "standardbrawl"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "timeless"
+      },
+      {
+        "legality": "not_legal",
+        "formatCode": "tlr"
+      },
+      {
+        "legality": "legal",
+        "formatCode": "vintage"
+      }
+    ]
+  }
+]

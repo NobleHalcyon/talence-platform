@@ -17,6 +17,7 @@ export interface CardImageProps {
   onFaceChange?: (faceIndex: number) => void;
   fallbackLabel?: string;
   className?: string;
+  unframed?: boolean;
 }
 
 export interface CardImageFace {
@@ -34,6 +35,7 @@ export function CardImage({
   onFaceChange,
   fallbackLabel = "Card image unavailable",
   className,
+  unframed = false,
 }: CardImageProps) {
   const [internalFaceIndex, setInternalFaceIndex] = useState(defaultFaceIndex);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
@@ -54,7 +56,7 @@ export function CardImage({
 
   return (
     <span className={classes(styles.cardImageContainer, className)}>
-      <span className={styles.cardImageFrame}>
+      <span className={classes(styles.cardImageFrame, unframed && styles.cardImageUnframed)}>
         {canRenderImage && activeSrc ? (
           // Provider images intentionally bypass server-side optimization/proxying.
           <img

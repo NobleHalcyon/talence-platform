@@ -8,6 +8,35 @@
   max-width: var(--tl-content-constrained);
 }
 
+.frameFull {
+  max-width: none;
+}
+
+.frameFull > .header {
+  position: relative;
+  align-items: flex-start;
+}
+
+.frameFull > .header > div:first-child {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--tl-space-3);
+}
+
+.titleRow > .title {
+  margin: 0;
+}
+
+.frameFull > .header .title {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 .header {
   display: flex;
   flex-wrap: wrap;
@@ -24,6 +53,14 @@
   font-weight: var(--tl-font-weight-bold);
   letter-spacing: 0.1em;
   text-transform: uppercase;
+}
+
+.centeredHeader {
+  align-items: center;
+}
+
+.centeredHeader .title {
+  margin: 0;
 }
 
 .title {

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "talence-catalog-worker"
-version = "0.2.0"
+version = "0.2.12"
 description = "Fixture-first and live Scryfall catalog import tooling for Talence."
 readme = "README.md"
 requires-python = "==3.13.*"

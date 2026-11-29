@@ -1,16 +1,20 @@
 .filterSystem {
+  position: relative;
+  z-index: 10;
   display: grid;
   gap: var(--tl-space-3);
+  overflow: visible;
+  padding: var(--tl-space-4);
+  border: 1px solid var(--tl-color-border);
+  border-radius: var(--tl-radius);
+  background: color-mix(in srgb, var(--tl-color-surface) 92%, transparent);
 }
 .searchRow {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--tl-space-3);
   align-items: end;
-  padding: var(--tl-space-4);
-  border: 1px solid var(--tl-color-border);
-  border-radius: var(--tl-radius);
-  background: color-mix(in srgb, var(--tl-color-surface) 92%, transparent);
+  padding: 0;
 }
 .searchRow > label {
   grid-column: 1 / -1;
@@ -21,11 +25,16 @@
 }
 .quickRow {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--tl-space-2);
   align-items: stretch;
-  overflow-x: auto;
-  padding: 0 1px var(--tl-space-1);
-  scrollbar-width: thin;
+  overflow: visible;
+  padding: 0;
+}
+.supplementalToggle {
+  display: inline-flex;
+  align-items: center;
+  padding-inline: var(--tl-space-2);
 }
 .selector {
   position: relative;
@@ -33,6 +42,9 @@
 }
 .selectorCompact {
   flex: 0 0 auto;
+}
+.selectorOpen {
+  z-index: 111;
 }
 .selectorButton {
   min-height: var(--tl-control-height);
@@ -58,7 +70,7 @@
 }
 .selectorPopover {
   position: absolute;
-  z-index: var(--tl-z-popover);
+  z-index: 111;
   top: calc(100% + var(--tl-space-2));
   left: 0;
   width: min(25rem, calc(100vw - 2rem));
@@ -69,6 +81,20 @@
   border-radius: var(--tl-radius);
   background: var(--tl-color-surface);
   box-shadow: var(--tl-shadow-overlay);
+}
+.quickPopover {
+  position: fixed;
+  z-index: 112;
+  top: var(--tl-filter-popover-top);
+  left: var(--tl-filter-popover-left);
+  width: var(--tl-filter-popover-width);
+  max-height: min(34rem, calc(100dvh - var(--tl-filter-popover-top) - var(--tl-space-4)));
+  overflow-y: auto;
+}
+.quickPopoverLayer {
+  position: fixed;
+  z-index: 111;
+  inset: 0;
 }
 .controlLabel {
   display: grid;
@@ -344,6 +370,8 @@
 @media (max-width: 46rem) {
   .searchRow {
     grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .filterSystem {
     padding: var(--tl-space-3);
   }
   .advancedPanel {
@@ -362,5 +390,17 @@
     inset: auto var(--tl-space-3) var(--tl-space-3);
     width: auto;
     max-height: min(34rem, 75dvh);
+    overflow-y: auto;
+  }
+  .quickPopover {
+    position: absolute;
+    inset: auto;
+    top: var(--tl-filter-popover-top);
+    left: var(--tl-filter-popover-left);
+    width: var(--tl-filter-popover-width);
+    max-height: min(34rem, calc(100dvh - var(--tl-filter-popover-top) - var(--tl-space-4)));
+  }
+  .selectorPopover .optionList {
+    max-height: none;
   }
 }

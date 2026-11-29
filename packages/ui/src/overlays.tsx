@@ -5,11 +5,12 @@ import type {
   ButtonHTMLAttributes,
   DialogHTMLAttributes,
   HTMLAttributes,
+  KeyboardEvent as ReactKeyboardEvent,
   MouseEvent as ReactMouseEvent,
   ReactElement,
   ReactNode,
 } from "react";
-import { cloneElement, useEffect, useId, useRef, useState } from "react";
+import { cloneElement, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 import { Button, IconButton, type StatusTone } from "./primitives";
 import styles from "./primitives.module.css";
@@ -303,12 +304,26 @@ export interface DropdownMenuProps {
   label: string;
   children: ReactNode;
   align?: "start" | "end";
+  icon?: ReactNode;
 }
 
-export function DropdownMenu({ label, children, align = "start" }: DropdownMenuProps) {
+export function DropdownMenu({ label, children, align = "start", icon }: DropdownMenuProps) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const initialFocus = useRef<"first" | "last">("first");
   const menuId = useId();
+
+  function focusTrigger() {
+    rootRef.current?.querySelector<HTMLButtonElement>('[aria-haspopup="menu"]')?.focus();
+  }
+
+  function menuItems() {
+    return Array.from(
+      rootRef.current?.querySelectorAll<HTMLElement>(
+        '[role="menuitem"]:not(:disabled):not([aria-disabled="true"])',
+      ) ?? [],
+    );
+  }
 
   useEffect(() => {
     if (!open) {
@@ -323,10 +338,14 @@ export function DropdownMenu({ label, children, align = "start" }: DropdownMenuP
 
     function dismissOnEscape(event: KeyboardEvent) {
       if (event.key === "Escape") {
+        event.preventDefault();
         setOpen(false);
+        focusTrigger();
       }
     }
 
+    const items = menuItems();
+    (initialFocus.current === "last" ? items.at(-1) : items[0])?.focus();
     document.addEventListener("pointerdown", dismissOnOutsideInteraction);
     document.addEventListener("keydown", dismissOnEscape);
     return () => {
@@ -335,23 +354,65 @@ export function DropdownMenu({ label, children, align = "start" }: DropdownMenuP
     };
   }, [open]);
 
+  const triggerProps = {
+    "aria-haspopup": "menu" as const,
+    "aria-expanded": open,
+    "aria-controls": menuId,
+    onClick: () => {
+      initialFocus.current = "first";
+      setOpen((current) => !current);
+    },
+    onKeyDown: (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        initialFocus.current = event.key === "ArrowUp" ? "last" : "first";
+        setOpen(true);
+      }
+    },
+  };
+
   return (
     <div className={styles.dropdown} ref={rootRef}>
-      <Button
-        variant="secondary"
-        size="small"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={menuId}
-        onClick={() => setOpen((current) => !current)}
-      >
-        {label}
-      </Button>
+      {icon ? (
+        <IconButton label={label} {...triggerProps}>
+          {icon}
+        </IconButton>
+      ) : (
+        <Button variant="secondary" size="small" {...triggerProps}>
+          {label}
+        </Button>
+      )}
       <div
         className={classes(styles.dropdownMenu, align === "end" && styles.dropdownMenuEnd)}
         id={menuId}
         role="menu"
+        aria-label={label}
         hidden={!open}
+        onClick={(event) => {
+          const item = (event.target as HTMLElement).closest('[role="menuitem"]');
+          if (item && !item.matches(':disabled, [aria-disabled="true"]')) {
+            setOpen(false);
+            focusTrigger();
+          }
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Tab") {
+            setOpen(false);
+            focusTrigger();
+            return;
+          }
+          if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+          event.preventDefault();
+          const items = menuItems();
+          const index = items.indexOf(document.activeElement as HTMLElement);
+          const next =
+            event.key === "Home"
+              ? 0
+              : event.key === "End"
+                ? items.length - 1
+                : (index + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+          items[next]?.focus();
+        }}
       >
         {children}
       </div>
@@ -370,31 +431,91 @@ export function DropdownMenuItem({
       type={type}
       {...props}
       role="menuitem"
+      tabIndex={-1}
     />
   );
 }
 
 export function DropdownMenuLink({ className, ...props }: AnchorHTMLAttributes<HTMLAnchorElement>) {
-  return <a className={classes(styles.dropdownItem, className)} {...props} role="menuitem" />;
+  return (
+    <a
+      className={classes(styles.dropdownItem, className)}
+      {...props}
+      role="menuitem"
+      tabIndex={-1}
+    />
+  );
 }
 
 export interface TooltipProps {
   content: ReactNode;
   children: ReactElement<TooltipTriggerProps>;
+  align?: "start" | "center" | "end";
 }
 
 interface TooltipTriggerProps {
   "aria-describedby"?: string;
 }
 
-export function Tooltip({ content, children }: TooltipProps) {
+export function Tooltip({ content, children, align = "center" }: TooltipProps) {
   const tooltipId = useId();
   const describedBy = [children.props["aria-describedby"], tooltipId].filter(Boolean).join(" ");
+  const trigger = useRef<HTMLSpanElement>(null);
+  const tooltip = useRef<HTMLSpanElement>(null);
+  const [open, setOpen] = useState(false);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    function position() {
+      const anchor = trigger.current?.getBoundingClientRect();
+      const element = tooltip.current;
+      if (!anchor || !element) return;
+      const bounds = element.getBoundingClientRect();
+      const viewport = document.documentElement;
+      const preferredLeft =
+        align === "start"
+          ? anchor.left
+          : align === "end"
+            ? anchor.right - bounds.width
+            : anchor.left + (anchor.width - bounds.width) / 2;
+      const left = Math.max(8, Math.min(preferredLeft, viewport.clientWidth - bounds.width - 8));
+      const above = anchor.top - bounds.height - 8;
+      const top = Math.max(
+        8,
+        Math.min(above >= 8 ? above : anchor.bottom + 8, viewport.clientHeight - bounds.height - 8),
+      );
+      element.style.setProperty("--tooltip-left", `${left}px`);
+      element.style.setProperty("--tooltip-top", `${top}px`);
+    }
+    position();
+    window.addEventListener("resize", position);
+    window.addEventListener("scroll", position, true);
+    return () => {
+      window.removeEventListener("resize", position);
+      window.removeEventListener("scroll", position, true);
+    };
+  }, [open, align, content]);
 
   return (
-    <span className={styles.tooltipTrigger}>
+    <span
+      className={styles.tooltipTrigger}
+      ref={trigger}
+      onPointerEnter={(event) => {
+        if (event.pointerType !== "touch") setOpen(true);
+      }}
+      onPointerLeave={() => {
+        if (!trigger.current?.contains(document.activeElement)) setOpen(false);
+      }}
+      onFocusCapture={() => setOpen(true)}
+      onBlurCapture={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") setOpen(false);
+      }}
+    >
       {cloneElement(children, { "aria-describedby": describedBy })}
-      <span className={styles.tooltip} id={tooltipId} role="tooltip">
+      <span className={styles.tooltip} ref={tooltip} data-open={open} id={tooltipId} role="tooltip">
         {content}
       </span>
     </span>

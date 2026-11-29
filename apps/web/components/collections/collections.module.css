@@ -22,7 +22,135 @@
   gap: var(--tl-space-4);
 }
 
-.collectionCard {
+.collectionGrid .collectionCard {
+  position: relative;
+  isolation: isolate;
+  padding: 0;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.collectionCard:hover,
+.collectionCard:focus-within {
+  border-color: var(--tl-color-action);
+  z-index: 1;
+}
+
+.collectionCard.withArtwork {
+  --tl-color-text-muted: var(--tl-color-gray-800);
+}
+
+.collectionCardLink {
+  display: flex;
+  height: 100%;
+  min-height: 11rem;
+  flex-direction: column;
+  padding: var(--tl-space-4);
+  border-radius: inherit;
+  color: inherit;
+  text-decoration: none;
+}
+
+.collectionCardLink:focus-visible {
+  outline: 2px solid var(--tl-color-action);
+  outline-offset: 3px;
+}
+
+.collectionIdentity {
+  display: flex;
+  align-items: center;
+  gap: var(--tl-space-2);
+  padding-inline-end: var(--tl-touch-target);
+  margin-block-end: var(--tl-space-1);
+}
+
+.collectionIdentity h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.defaultIcon,
+.privacyIcon,
+.valueUp,
+.valueDown {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.defaultIcon {
+  color: var(--tl-color-gold);
+}
+.privacyIcon {
+  color: var(--tl-color-text-muted);
+}
+.privacyIcon svg {
+  width: 16px;
+  height: 16px;
+}
+.valueUp {
+  color: var(--tl-color-success);
+}
+.valueDown,
+.deleteAction {
+  color: var(--tl-color-danger);
+}
+
+.collectionCard .collectionValue {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tl-space-1);
+  margin: 0;
+  color: var(--tl-color-text);
+  font-size: var(--tl-font-size-14);
+  font-variant-numeric: tabular-nums;
+}
+
+.collectionCard .collectionDescription {
+  overflow-wrap: anywhere;
+  margin-block-start: var(--tl-space-2);
+}
+
+.collectionFooter {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: var(--tl-space-2);
+  margin-block-start: auto;
+  padding-block-start: var(--tl-space-4);
+  color: var(--tl-color-text-muted);
+  font-size: var(--tl-font-size-12);
+}
+
+.lastUpdated {
+  margin-inline-start: auto;
+  white-space: nowrap;
+}
+
+.archivedLabel {
+  font-weight: var(--tl-font-weight-semibold);
+}
+
+.collectionMenu {
+  position: absolute;
+  top: var(--tl-space-2);
+  right: var(--tl-space-2);
+}
+
+.overviewToolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--tl-space-2);
+}
+
+.overviewToolbar .overviewControl {
+  width: 8.5rem;
+  height: var(--tl-touch-target);
+  min-height: var(--tl-touch-target);
+}
+
+.createForm {
   display: grid;
   gap: var(--tl-space-4);
 }
@@ -53,7 +181,43 @@
   display: flex;
   align-items: center;
   gap: var(--tl-space-2);
-  margin-right: auto;
+  background: var(--tl-color-surface);
+  border-radius: var(--tl-radius);
+  padding-inline-start: var(--tl-space-3);
+}
+
+.inventoryToolbar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--tl-space-3);
+}
+
+.toolbarSelection {
+  margin-inline-end: auto;
+}
+
+.inventoryTools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--tl-space-2);
+}
+
+.viewSelector {
+  display: flex;
+  border: 1px solid var(--tl-color-border);
+  border-radius: var(--tl-radius);
+  background: var(--tl-color-surface);
+  padding: var(--tl-space-1);
+  gap: var(--tl-space-1);
+}
+
+.viewSelector button {
+  width: var(--tl-touch-target);
+  padding: 0;
 }
 
 .sortControl label {
@@ -66,11 +230,14 @@
   min-width: 10rem;
 }
 
-.collectionCard h2,
 .transactionHeader h2,
-.inventoryCard h2,
 .importPreviewHeader h2 {
   margin: var(--tl-space-2) 0 0;
+  color: var(--tl-color-navy);
+  font-size: var(--tl-font-size-20);
+}
+
+.collectionIdentity h2 {
   color: var(--tl-color-navy);
   font-size: var(--tl-font-size-20);
 }
@@ -279,21 +446,27 @@
   gap: var(--tl-space-2);
 }
 
-.priceCell {
-  display: grid;
-  gap: var(--tl-space-1);
-  min-width: 11rem;
+.priceEstimate {
+  cursor: help;
+  font-variant-numeric: tabular-nums;
+}
+
+.inventoryIdentity .badgeRow {
+  margin-block-start: var(--tl-space-1);
 }
 
 .inventoryGallery {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
-  gap: var(--tl-space-4);
+  gap: var(--tl-space-3);
+  align-items: start;
 }
 
 .inventoryCard {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   overflow: hidden;
   border: 1px solid var(--tl-color-border);
   border-radius: var(--tl-radius);
@@ -301,14 +474,7 @@
 }
 
 .inventoryCardSelect {
-  position: absolute;
-  z-index: 1;
-  border: 1px solid var(--tl-color-border);
-  border-radius: var(--tl-radius);
-  background: var(--tl-color-surface);
-  padding-inline: var(--tl-space-2);
-  inset-block-start: var(--tl-space-2);
-  inset-inline-start: var(--tl-space-2);
+  align-self: start;
 }
 
 .inventoryCardSelect label span {
@@ -319,14 +485,92 @@
   clip-path: inset(50%);
 }
 
-.galleryCardImage {
-  border-block-end: 1px solid var(--tl-color-border);
+.inventoryCardHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--tl-space-1);
+  padding: var(--tl-space-1) var(--tl-space-2);
+  min-height: 3.25rem;
 }
 
-.inventoryCardBody {
-  display: grid;
-  gap: var(--tl-space-3);
-  padding: var(--tl-space-4);
+.inventoryCardHeader > div:last-child {
+  min-width: 0;
+}
+
+.inventoryCardHeader h2 {
+  margin: 0;
+  font-size: var(--tl-font-size-14);
+  line-height: 1.3;
+  color: var(--tl-color-navy);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inventoryCardHeader span {
+  font-size: var(--tl-font-size-12);
+  color: var(--tl-color-text-muted);
+}
+
+.inventoryCardArt {
+  position: relative;
+}
+
+.galleryCardImage {
+  width: 100%;
+}
+
+.galleryQuantity {
+  position: absolute;
+  inset-inline-end: var(--tl-space-2);
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+}
+
+.galleryQuantity > span {
+  display: block;
+  min-width: var(--tl-control-height);
+  border: 1px solid var(--tl-color-border);
+  border-radius: var(--tl-radius);
+  background: var(--tl-color-surface);
+  padding: var(--tl-space-2);
+  text-align: center;
+}
+
+.inventoryCardFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tl-space-1);
+  padding: var(--tl-space-2);
+  font-size: var(--tl-font-size-12);
+  white-space: nowrap;
+}
+
+.inventoryCardFooter .badgeRow {
+  flex-wrap: nowrap;
+  gap: var(--tl-space-1);
+}
+
+.quantityFeedback {
+  color: var(--tl-color-text-muted);
+  font-size: var(--tl-font-size-12);
+}
+
+.quantityFeedback:has(span:not(:empty)) {
+  padding-block: var(--tl-space-1);
+}
+
+.inventoryCard > .quantityFeedback:has(span:not(:empty)) {
+  padding-inline: var(--tl-space-2);
+}
+
+.screenReaderOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .bulkBar {
@@ -444,6 +688,14 @@
 }
 
 @media (max-width: 39.999rem) {
+  .inventoryTools {
+    display: contents;
+  }
+
+  .inventoryGallery {
+    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  }
+
   .summaryGrid,
   .analyticsHeadline,
   .importCounts {
@@ -472,12 +724,23 @@
     min-width: 0;
   }
 
-  .inventoryTableRegion .inventoryTable thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+  .inventoryTableRegion .inventoryTable thead,
+  .inventoryTableRegion .inventoryTable thead tr,
+  .inventoryTableRegion .inventoryTable thead th:first-child {
+    display: block;
+  }
+
+  .inventoryTableRegion .inventoryTable thead th:not(:first-child) {
+    display: none;
+  }
+
+  .inventoryTableRegion .inventoryTable thead tr {
+    margin: 0 0 var(--tl-space-3);
+  }
+
+  .inventoryTableRegion .inventoryTable thead th {
+    border: 0;
+    padding: 0;
   }
 
   .inventoryTableRegion .inventoryTable tr {
@@ -496,7 +759,7 @@
     white-space: normal;
   }
 
-  .inventoryTableRegion .inventoryTable td::before {
+  .inventoryTableRegion .inventoryTable td[data-label]::before {
     display: block;
     margin-block-end: var(--tl-space-1);
     color: var(--tl-color-text-muted);

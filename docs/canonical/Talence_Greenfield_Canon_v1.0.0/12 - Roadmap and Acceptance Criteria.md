@@ -1,6 +1,6 @@
 # 12 — Roadmap and Acceptance Criteria
 
-Version: 1.0.0  
+Version: 1.0.22  
 Status: Locked implementation sequence
 
 ## 1. Delivery strategy
@@ -92,7 +92,7 @@ Deliver:
 - collection, balance, transaction, line, and import migrations;
 - atomic inventory functions;
 - collection list/detail views;
-- structured/gallery/analytical modes;
+- structured/gallery modes (Analytical web view retired in 1.0.22);
 - add/edit/remove and transaction history;
 - collection summary and valuation;
 - CSV stage/preview/commit/export;

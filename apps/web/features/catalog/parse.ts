@@ -151,6 +151,8 @@ function parseFace(
     imageSmallUri: nullableString(item.image_small_uri ?? item.imageSmallUri),
     imageNormalUri: nullableString(item.image_normal_uri ?? item.imageNormalUri),
     imageLargeUri: nullableString(item.image_large_uri ?? item.imageLargeUri),
+    imagePngUri: nullableString(item.image_png_uri ?? item.imagePngUri),
+    artCropUri: nullableString(item.art_crop_uri ?? item.artCropUri),
   };
 }
 

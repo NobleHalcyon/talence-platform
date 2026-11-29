@@ -38,6 +38,7 @@
     "seed:private-beta": "node scripts/seed-private-beta-fixture.mjs",
     "test:seed:repeatability": "node scripts/check-seed-repeatability.mjs",
     "test:phase6:local": "node scripts/run-phase6-critical-journey.mjs",
+    "benchmark:catalog-filters": "node scripts/benchmark-catalog-filters.mjs",
     "db:lint": "npx supabase db lint --local --schema public,app_private,app_api --level warning --fail-on warning",
     "db:types": "node scripts/generate-database-types.mjs",
     "db:types:check": "node scripts/generate-database-types.mjs --check",

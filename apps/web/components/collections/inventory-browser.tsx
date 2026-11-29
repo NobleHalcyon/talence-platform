@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { getPriceState } from "@talence/domain";
 
 import {
   Badge,
@@ -11,15 +12,14 @@ import {
   ConfirmDialog,
   DataTable,
   EmptyState,
-  PriceDisplay,
   QuantityStepper,
   Select,
-  StatusBadge,
   TextInput,
+  Tooltip,
 } from "@talence/ui";
 
 import {
-  applyInventoryAction,
+  saveInventoryQuantityAction,
   bulkInventoryAction,
   type InventoryLineInput,
   type TransferLineInput,
@@ -28,12 +28,12 @@ import { useOptionalWorkspaceContext } from "@/components/workspace/workspace-co
 import type {
   CollectionListItem,
   CollectionView,
+  CollectionInventoryQuery,
   InventoryBalanceItem,
 } from "@/features/collections/types";
-import {
-  bulkAttemptIdempotencyKey,
-  inventoryEditAttempt,
-} from "@/features/collections/idempotency";
+import { bulkAttemptIdempotencyKey } from "@/features/collections/idempotency";
+import { InventoryAutosave } from "@/features/collections/inventory-autosave";
+import { CollectionInventoryControls } from "./collection-controls";
 import {
   balanceSelectionKey,
   collectionMoveDestinations,
@@ -45,58 +45,128 @@ import styles from "./collections.module.css";
 
 function QuantityEditor({
   item,
-  returnTo,
-  occurredAt,
   canMutate,
+  autosave,
+  vertical = false,
 }: {
   item: InventoryBalanceItem;
-  returnTo: string;
-  occurredAt: string;
   canMutate: boolean;
+  autosave: InventoryAutosave;
+  vertical?: boolean;
 }) {
-  const [quantity, setQuantity] = useState(item.quantity);
-  const attempt = inventoryEditAttempt(item);
-  if (!canMutate) {
-    return <span>{item.quantity.toLocaleString("en-US")}</span>;
-  }
-  const delta = quantity - item.quantity;
+  const key = balanceSelectionKey(item);
+  const state = autosave.getSnapshot().get(key);
+  if (!canMutate) return <span>{item.quantity.toLocaleString("en-US")}</span>;
   return (
-    <form className={styles.quantityEditor} action={applyInventoryAction}>
-      <input type="hidden" name="collectionId" value={item.collectionId} />
-      <input type="hidden" name="printingId" value={item.printing.printingId} />
-      <input type="hidden" name="finish" value={item.finish} />
-      <input type="hidden" name="condition" value={item.condition} />
-      <input type="hidden" name="quantityDelta" value={delta} />
-      <input type="hidden" name="expectedQuantityBefore" value={item.quantity} />
-      <input type="hidden" name="lineId" value={attempt.lineId} />
-      <input type="hidden" name="idempotencyKey" value={attempt.idempotencyKey} />
-      <input type="hidden" name="occurredAt" value={occurredAt} />
-      <input type="hidden" name="returnTo" value={returnTo} />
-      <input type="hidden" name="surface" value="collection_quantity" />
+    <div className={styles.quantityEditor}>
       <QuantityStepper
-        value={quantity}
-        onChange={setQuantity}
+        value={state?.quantity ?? item.quantity}
+        onChange={(quantity) => autosave.setQuantity(key, quantity)}
         min={0}
         max={10_000}
         label={`${item.printing.name} quantity`}
+        orientation={vertical ? "vertical" : "horizontal"}
+        disabled={Boolean(state?.error)}
       />
-      <Button type="submit" size="small" variant="secondary" disabled={delta === 0}>
-        Save
-      </Button>
-    </form>
+    </div>
+  );
+}
+
+function QuantityFeedback({
+  item,
+  autosave,
+}: {
+  item: InventoryBalanceItem;
+  autosave: InventoryAutosave;
+}) {
+  const key = balanceSelectionKey(item);
+  const state = autosave.getSnapshot().get(key);
+  const pending = [...autosave.getSnapshot().values()].some(
+    (value) => value.status === "saving" || value.status === "removing",
+  );
+  return (
+    <div className={styles.quantityFeedback}>
+      <span
+        role="status"
+        className={state?.status === "saved" ? styles.screenReaderOnly : undefined}
+      >
+        {state?.status === "error"
+          ? state.error?.message
+          : state?.status === "removing"
+            ? "Removing in 3 seconds..."
+            : state?.status === "saving"
+              ? "Saving..."
+              : ""}
+      </span>
+      {state?.error ? (
+        state.error.retryable ? (
+          <Button size="small" variant="secondary" onClick={() => autosave.retry(key)}>
+            Retry
+          </Button>
+        ) : (
+          <Button
+            size="small"
+            variant="secondary"
+            disabled={pending}
+            onClick={() => window.location.reload()}
+          >
+            Reload collection
+          </Button>
+        )
+      ) : null}
+    </div>
   );
 }
 
 function PriceCell({ item }: { item: InventoryBalanceItem }) {
+  const state = getPriceState(item.price.unit);
+  if (state.kind === "unavailable")
+    return <span className={styles.secondaryText}>Price unavailable</span>;
+  const price = state.observation;
+  const amount = formatMoney(price.amount, price.currency);
+  const description = [
+    `Last updated ${formatInstant(price.observedAt)} UTC`,
+    `Source: ${price.provider}`,
+    `Ingested ${formatInstant(price.ingestedAt)} UTC`,
+    state.stale ? "Estimate may be stale" : "",
+    item.price.total
+      ? `Total ${formatMoney(item.price.total.amount, item.price.total.currency)}`
+      : "",
+  ]
+    .filter(Boolean)
+    .join(". ");
   return (
-    <div className={styles.priceCell}>
-      <PriceDisplay observation={item.price.unit} />
-      <span className={styles.totalEstimate}>
-        Total{" "}
-        {item.price.total
-          ? formatMoney(item.price.total.amount, item.price.total.currency)
-          : "unpriced"}
+    <Tooltip content={description}>
+      <span
+        tabIndex={0}
+        className={styles.priceEstimate}
+        aria-label={`${item.printing.name} estimated unit price: ${amount}`}
+      >
+        {amount}
       </span>
+    </Tooltip>
+  );
+}
+
+const CONDITION_ABBREVIATIONS: Record<InventoryBalanceItem["condition"], string> = {
+  unknown: "Unknown",
+  near_mint: "NM",
+  lightly_played: "LP",
+  moderately_played: "MP",
+  heavily_played: "HP",
+  damaged: "DMG",
+};
+
+function InventoryBadges({ item }: { item: InventoryBalanceItem }) {
+  return (
+    <div className={styles.badgeRow}>
+      <Badge title={`Language: ${item.printing.language.toUpperCase()}`}>
+        {item.printing.language.toUpperCase()}
+      </Badge>
+      <Badge title={label(item.condition)} aria-label={label(item.condition)}>
+        {CONDITION_ABBREVIATIONS[item.condition]}
+      </Badge>
+      {item.finish !== "nonfoil" ? <Badge>{label(item.finish)}</Badge> : null}
     </div>
   );
 }
@@ -128,10 +198,7 @@ function InventoryIdentity({
         {item.printing.printedName && item.printing.printedName !== item.printing.name ? (
           <span className={styles.secondaryText}>{item.printing.printedName}</span>
         ) : null}
-        <span className={styles.secondaryText}>
-          {item.printing.setCode} #{item.printing.collectorNumber} ·{" "}
-          {item.printing.language.toUpperCase()}
-        </span>
+        <InventoryBadges item={item} />
       </div>
     </div>
   );
@@ -141,16 +208,16 @@ function StructuredInventory({
   items,
   selected,
   toggle,
-  returnTo,
-  occurredAt,
+  autosave,
   canMutate,
+  toggleAll,
 }: {
   items: InventoryBalanceItem[];
   selected: Set<string>;
   toggle: (item: InventoryBalanceItem, checked: boolean) => void;
-  returnTo: string;
-  occurredAt: string;
+  autosave: InventoryAutosave;
   canMutate: boolean;
+  toggleAll: (checked: boolean) => void;
 }) {
   return (
     <DataTable className={styles.inventoryTableRegion} label="Collection inventory">
@@ -158,11 +225,16 @@ function StructuredInventory({
         <thead>
           <tr>
             <th scope="col">
-              <span className={styles.visuallyHidden}>Select</span>
+              <Checkbox
+                label="Select All"
+                checked={items.every((item) => selected.has(balanceSelectionKey(item)))}
+                disabled={!canMutate}
+                onChange={(event) => toggleAll(event.currentTarget.checked)}
+              />
             </th>
             <th scope="col">Card</th>
-            <th scope="col">Finish</th>
-            <th scope="col">Condition</th>
+            <th scope="col">Set</th>
+            <th scope="col">Collector number</th>
             <th scope="col">Quantity</th>
             <th scope="col">Estimate</th>
             <th scope="col">Updated</th>
@@ -173,11 +245,10 @@ function StructuredInventory({
             const key = balanceSelectionKey(item);
             return (
               <tr key={key}>
-                <td data-label="Select">
+                <td>
                   <Checkbox
-                    label={`Select ${item.printing.name}, ${label(item.finish)}, ${label(
-                      item.condition,
-                    )}`}
+                    label={item.printing.name}
+                    aria-label={`${item.printing.name}, ${item.printing.setCode.toUpperCase()} ${item.printing.collectorNumber}, ${label(item.finish)}, ${label(item.condition)}`}
                     checked={selected.has(key)}
                     disabled={!canMutate}
                     onChange={(event) => toggle(item, event.currentTarget.checked)}
@@ -186,19 +257,13 @@ function StructuredInventory({
                 <td data-label="Card">
                   <InventoryIdentity item={item} imageClass={styles.tableCardImage} />
                 </td>
-                <td data-label="Finish">
-                  <Badge>{label(item.finish)}</Badge>
+                <td data-label="Set">
+                  <span title={item.printing.setName}>{item.printing.setCode.toUpperCase()}</span>
                 </td>
-                <td data-label="Condition">
-                  <Badge>{label(item.condition)}</Badge>
-                </td>
+                <td data-label="Collector number">{item.printing.collectorNumber}</td>
                 <td data-label="Quantity">
-                  <QuantityEditor
-                    item={item}
-                    returnTo={returnTo}
-                    occurredAt={occurredAt}
-                    canMutate={canMutate}
-                  />
+                  <QuantityEditor item={item} autosave={autosave} canMutate={canMutate} />
+                  <QuantityFeedback item={item} autosave={autosave} />
                 </td>
                 <td data-label="Estimate">
                   <PriceCell item={item} />
@@ -219,15 +284,13 @@ function GalleryInventory({
   items,
   selected,
   toggle,
-  returnTo,
-  occurredAt,
+  autosave,
   canMutate,
 }: {
   items: InventoryBalanceItem[];
   selected: Set<string>;
   toggle: (item: InventoryBalanceItem, checked: boolean) => void;
-  returnTo: string;
-  occurredAt: string;
+  autosave: InventoryAutosave;
   canMutate: boolean;
 }) {
   return (
@@ -236,44 +299,45 @@ function GalleryInventory({
         const key = balanceSelectionKey(item);
         return (
           <article className={styles.inventoryCard} key={key}>
-            <div className={styles.inventoryCardSelect}>
-              <Checkbox
-                label={`Select ${item.printing.name}, ${label(item.finish)}, ${label(
-                  item.condition,
-                )}`}
-                checked={selected.has(key)}
-                disabled={!canMutate}
-                onChange={(event) => toggle(item, event.currentTarget.checked)}
-              />
-            </div>
-            <CardImage
-              className={styles.galleryCardImage}
-              src={item.printing.imageNormalUri ?? item.printing.imageSmallUri}
-              alt={`${item.printing.name} card image`}
-            />
-            <div className={styles.inventoryCardBody}>
-              <h2>
-                <Link href={`/app/catalog/printings/${item.printing.printingId}`}>
-                  {item.printing.name}
-                </Link>
-              </h2>
-              <p>
-                {item.printing.setCode} #{item.printing.collectorNumber} ·{" "}
-                {item.printing.language.toUpperCase()}
-              </p>
-              <div className={styles.badgeRow}>
-                <Badge>{label(item.finish)}</Badge>
-                <Badge>{label(item.condition)}</Badge>
-                <StatusBadge tone="information">Qty {item.quantity}</StatusBadge>
+            <header className={styles.inventoryCardHeader}>
+              <div className={styles.inventoryCardSelect}>
+                <Checkbox
+                  label={item.printing.name}
+                  aria-label={`${item.printing.name}, ${item.printing.setCode.toUpperCase()} ${item.printing.collectorNumber}, ${label(item.finish)}, ${label(item.condition)}`}
+                  checked={selected.has(key)}
+                  disabled={!canMutate}
+                  onChange={(event) => toggle(item, event.currentTarget.checked)}
+                />
               </div>
-              <PriceCell item={item} />
-              <QuantityEditor
-                item={item}
-                returnTo={returnTo}
-                occurredAt={occurredAt}
-                canMutate={canMutate}
+              <div>
+                <h2>
+                  <Link
+                    title={item.printing.name}
+                    href={`/app/catalog/printings/${item.printing.printingId}?from=${encodeURIComponent(`/app/collections/${item.collectionId}`)}`}
+                  >
+                    {item.printing.name}
+                  </Link>
+                </h2>
+                <span title={item.printing.setName}>
+                  {item.printing.setCode.toUpperCase()} #{item.printing.collectorNumber}
+                </span>
+              </div>
+            </header>
+            <div className={styles.inventoryCardArt}>
+              <CardImage
+                className={styles.galleryCardImage}
+                src={item.printing.imageNormalUri ?? item.printing.imageSmallUri}
+                alt={`${item.printing.name} card image`}
               />
+              <div className={styles.galleryQuantity}>
+                <QuantityEditor item={item} autosave={autosave} canMutate={canMutate} vertical />
+              </div>
             </div>
+            <div className={styles.inventoryCardFooter}>
+              <PriceCell item={item} />
+              <InventoryBadges item={item} />
+            </div>
+            <QuantityFeedback item={item} autosave={autosave} />
           </article>
         );
       })}
@@ -360,6 +424,7 @@ function BulkControls({
   returnTo,
   occurredAt,
   clear,
+  busy,
 }: {
   collectionId: string;
   selectedItems: InventoryBalanceItem[];
@@ -367,6 +432,7 @@ function BulkControls({
   returnTo: string;
   occurredAt: string;
   clear: () => void;
+  busy: boolean;
 }) {
   const [operation, setOperation] = useState("condition");
   const [targetCondition, setTargetCondition] = useState("near_mint");
@@ -383,6 +449,7 @@ function BulkControls({
       item.printing.availableFinishes.includes(targetFinish as InventoryBalanceItem["finish"]),
     );
   const canSubmit =
+    !busy &&
     selectedItems.length > 0 &&
     finishSupported &&
     (operation === "move"
@@ -506,7 +573,7 @@ function BulkControls({
         onCancel={() => setOpen(false)}
         onConfirm={() => {
           setOpen(false);
-          formRef.current?.requestSubmit();
+          if (canSubmit) formRef.current?.requestSubmit();
         }}
         title="Confirm atomic bulk change"
         description={confirmation}
@@ -530,14 +597,18 @@ export function InventoryBrowser({
   returnTo,
   occurredAt,
   canMutate,
+  query,
+  resultCount,
 }: {
   items: InventoryBalanceItem[];
-  view: Exclude<CollectionView, "analytical">;
+  view: CollectionView;
   collections: CollectionListItem[];
   collectionId: string;
   returnTo: string;
   occurredAt: string;
   canMutate: boolean;
+  query: CollectionInventoryQuery;
+  resultCount?: number | null;
 }) {
   const workspaceContext = useOptionalWorkspaceContext();
   const destinations = collectionMoveDestinations(
@@ -545,12 +616,47 @@ export function InventoryBrowser({
     collections,
     collectionId,
   );
-  const [selected, setSelected] = useState<Set<string>>(() => new Set());
-  const selectedItems = useMemo(
-    () => items.filter((item) => selected.has(balanceSelectionKey(item))),
-    [items, selected],
+  const [autosave] = useState(() => new InventoryAutosave(items, saveInventoryQuantityAction));
+  const states = useSyncExternalStore(
+    autosave.subscribe,
+    autosave.getSnapshot,
+    autosave.getSnapshot,
   );
-
+  useEffect(() => {
+    autosave.reconcile(items);
+  }, [items, autosave, states]);
+  // A zero response can refresh server props before the action resolves. Keep pending
+  // balances mounted so an intervening increase or an unconfirmed save remains visible.
+  const displayedItems = new Map(items.map((item) => [balanceSelectionKey(item), item]));
+  for (const item of autosave.pendingItems()) {
+    if (!displayedItems.has(balanceSelectionKey(item)))
+      displayedItems.set(balanceSelectionKey(item), item);
+  }
+  const visibleItems = [...displayedItems.values()].flatMap((item) => {
+    const state = states.get(balanceSelectionKey(item));
+    if (state?.status === "saved" && state.quantity === 0) return [];
+    return [
+      {
+        ...item,
+        quantity: state?.confirmedQuantity ?? item.quantity,
+        updatedAt: state?.updatedAt ?? item.updatedAt,
+        lastTransactionId: state?.transactionId ?? item.lastTransactionId,
+        price: {
+          ...item.price,
+          total:
+            item.price.unit && state
+              ? {
+                  amount: (Number(item.price.unit.amount) * state.confirmedQuantity).toFixed(2),
+                  currency: item.price.unit.currency,
+                }
+              : item.price.total,
+        },
+      },
+    ];
+  });
+  const busy = [...states.values()].some((state) => state.status !== "saved");
+  const [selected, setSelected] = useState<Set<string>>(() => new Set());
+  const selectedItems = visibleItems.filter((item) => selected.has(balanceSelectionKey(item)));
   function toggle(item: InventoryBalanceItem, checked: boolean) {
     const key = balanceSelectionKey(item);
     setSelected((current) => {
@@ -560,53 +666,52 @@ export function InventoryBrowser({
       return next;
     });
   }
-
-  if (!items.length) {
-    return (
-      <EmptyState
-        title="No balances match"
-        message="Adjust the filters, browse the catalog to add an exact printing, or stage a CSV import."
-        action={
-          <Link className={styles.inlineLink} href="/app/catalog">
-            Browse catalog
-          </Link>
-        }
-      />
-    );
+  function toggleAll(checked: boolean) {
+    setSelected(checked ? new Set(visibleItems.map(balanceSelectionKey)) : new Set());
   }
-
   return (
     <div className={styles.inventoryBrowser}>
-      {canMutate ? (
-        <div className={styles.selectionControls}>
-          <Checkbox
-            label="Select all visible balances"
-            checked={selectedItems.length === items.length}
-            onChange={(event) =>
-              setSelected(
-                event.currentTarget.checked ? new Set(items.map(balanceSelectionKey)) : new Set(),
-              )
-            }
-          />
-          <span>{selectedItems.length.toLocaleString()} selected</span>
-        </div>
-      ) : null}
-      {view === "structured" ? (
+      <CollectionInventoryControls
+        collectionId={collectionId}
+        query={query}
+        resultCount={resultCount}
+        canImport={canMutate}
+        selection={
+          view === "gallery" ? (
+            <Checkbox
+              label="Select All"
+              checked={visibleItems.length > 0 && selectedItems.length === visibleItems.length}
+              disabled={!canMutate || !visibleItems.length}
+              onChange={(event) => toggleAll(event.currentTarget.checked)}
+            />
+          ) : undefined
+        }
+      />
+      {!visibleItems.length ? (
+        <EmptyState
+          title="No balances match"
+          message="Adjust the filters, browse the catalog to add an exact printing, or stage a CSV import."
+          action={
+            <Link className={styles.inlineLink} href="/app/catalog">
+              Browse catalog
+            </Link>
+          }
+        />
+      ) : view === "structured" ? (
         <StructuredInventory
-          items={items}
+          items={visibleItems}
           selected={selected}
           toggle={toggle}
-          returnTo={returnTo}
-          occurredAt={occurredAt}
+          autosave={autosave}
           canMutate={canMutate}
+          toggleAll={toggleAll}
         />
       ) : (
         <GalleryInventory
-          items={items}
+          items={visibleItems}
           selected={selected}
           toggle={toggle}
-          returnTo={returnTo}
-          occurredAt={occurredAt}
+          autosave={autosave}
           canMutate={canMutate}
         />
       )}
@@ -618,6 +723,7 @@ export function InventoryBrowser({
           returnTo={returnTo}
           occurredAt={occurredAt}
           clear={() => setSelected(new Set())}
+          busy={busy}
         />
       ) : null}
     </div>

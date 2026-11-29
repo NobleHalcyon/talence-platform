@@ -1,0 +1,574 @@
+.canvas {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  --card-surface: rgb(255 255 255 / 85%);
+  --tl-color-border: color-mix(in srgb, var(--tl-color-gray-200) 90%, black);
+}
+.page {
+  display: grid;
+  gap: var(--tl-space-6);
+  width: 100%;
+  max-width: 90rem;
+  margin-inline: auto;
+}
+.background {
+  position: fixed;
+  inset: var(--tl-shell-top-height) 0 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  background: #282a2e;
+}
+.backgroundArt {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(100% + var(--tl-artwork-overscan));
+  max-width: none;
+  height: calc(100% + var(--tl-artwork-overscan));
+  transform: translate(-50%, -50%);
+  object-fit: cover;
+  object-position: center center;
+  filter: blur(var(--tl-artwork-blur));
+}
+.backgroundArt[hidden] {
+  display: none;
+}
+.identityGradient {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 48vh;
+  height: 48dvh;
+  overflow: hidden;
+  background: var(--card-gradient);
+  mask-image: linear-gradient(
+    to bottom,
+    black 0%,
+    rgb(0 0 0 / 85%) 35%,
+    rgb(0 0 0 / 30%) 72%,
+    transparent 100%
+  );
+}
+.artifact .identityGradient::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("/textures/stone.svg") repeat;
+  mix-blend-mode: multiply;
+  opacity: 0.3;
+  filter: contrast(1.3);
+}
+.multicolor .identityGradient {
+  mask-image: linear-gradient(
+    to bottom,
+    black 0%,
+    rgb(0 0 0 / 90%) 25%,
+    rgb(0 0 0 / 65%) 50%,
+    rgb(0 0 0 / 30%) 75%,
+    transparent 100%
+  );
+}
+.enchantment .identityGradient::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("/textures/constellations-abstract.png") center / cover no-repeat;
+  transform: scale(1.6);
+  filter: blur(1.8px);
+  mix-blend-mode: screen;
+  opacity: 0.75;
+}
+.backLink.backLink {
+  grid-area: back;
+  justify-self: start;
+  color: var(--tl-color-navy);
+  background: transparent;
+  min-height: 0;
+  height: auto;
+  margin: 0;
+  padding: 5px 0;
+  border: 0;
+  border-radius: 0;
+  font-size: var(--tl-font-size-12);
+  line-height: 1.2;
+}
+.cardSurface.cardSurface {
+  --card-padding: var(--tl-space-6);
+  --pennant-width: 40px;
+  --pennant-height: 55px;
+  position: relative;
+  display: grid;
+  gap: var(--tl-space-6);
+  padding: var(--card-padding);
+  min-width: 0;
+  background: var(--card-surface);
+}
+.identityPennants {
+  grid-area: identity;
+  align-self: start;
+  justify-self: end;
+  display: flex;
+  gap: 5px;
+  margin: calc(0px - var(--card-padding) - 6px) calc(5px - var(--card-padding)) 0 5px;
+  padding: 0;
+  list-style: none;
+}
+.identityPennants img {
+  display: block;
+  width: var(--pennant-width);
+  height: var(--pennant-height);
+}
+.header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "back identity" "name identity" "selectors selectors";
+  align-items: start;
+  min-width: 0;
+}
+.header h1 {
+  grid-area: name;
+  margin: 0;
+  font-size: clamp(1.6rem, 3vw, 2.25rem);
+  color: var(--tl-color-navy);
+  line-height: 1.2;
+}
+.selectionRow,
+.selectors,
+.headerPrices,
+.sectionHeading,
+.historyControls,
+.pagination {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--tl-space-3);
+  min-width: 0;
+}
+.selectionRow {
+  grid-area: selectors;
+  margin-block-start: var(--tl-space-3);
+  justify-content: space-between;
+}
+.headerDivider {
+  width: 95%;
+  height: 1px;
+  margin: 0 auto;
+  border: 0;
+  background: var(--tl-color-border);
+}
+.selectors {
+  flex: 1 1 30rem;
+  gap: 0.375rem;
+}
+.setSelector {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  flex: 0 1 9.5rem;
+}
+.setSelector > img {
+  position: absolute;
+  top: 50%;
+  left: 0.5rem;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.setSelector select {
+  padding-inline-start: 1.6rem;
+  border-radius: 2rem;
+  width: 100%;
+  text-overflow: ellipsis;
+}
+.pill.pill {
+  min-height: 2.25rem;
+  height: 2.25rem;
+  padding-block: 0.25rem;
+  font-size: var(--tl-font-size-12);
+}
+.setSelector select,
+.selectors .pill {
+  min-height: 1.625rem;
+  height: 1.625rem;
+  padding-block: 0.125rem;
+  padding-inline-end: 1.125rem;
+  font-size: 0.6875rem;
+}
+.selectors .pill {
+  padding-inline-start: 0.5rem;
+}
+.pill.pill {
+  border-radius: 2rem;
+  width: auto;
+  max-width: 100%;
+}
+.languageSelector.languageSelector {
+  width: 5.5rem;
+  text-overflow: ellipsis;
+}
+.numberSelector.numberSelector {
+  width: auto;
+  min-width: 8rem;
+  flex: 0 0 auto;
+  text-overflow: clip;
+}
+.headerPrices {
+  justify-content: flex-end;
+  margin-inline-start: auto;
+  flex: 0 0 auto;
+  gap: var(--tl-space-6);
+  padding: 0;
+}
+.providerPrice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+  font-weight: var(--tl-font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  cursor: help;
+}
+.providerIcon {
+  width: 1.25rem;
+  height: 1.25rem;
+  object-fit: contain;
+  flex: 0 0 auto;
+}
+.up {
+  color: #19713b;
+  font-weight: 800;
+}
+.down {
+  color: #b3283b;
+  font-weight: 800;
+}
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--tl-space-6);
+  min-width: 0;
+}
+.imageColumn {
+  display: grid;
+  gap: var(--tl-space-3);
+  max-width: 20.4rem;
+  width: 85%;
+  margin-inline: 0;
+}
+.information {
+  min-width: 0;
+  height: 100%;
+}
+.textToggle {
+  justify-self: start;
+  margin: 0 0 var(--tl-space-6);
+}
+.textColumns {
+  min-width: 0;
+}
+.textColumn {
+  min-width: 0;
+}
+.textColumn h2 {
+  margin: 0 0 var(--tl-space-4);
+  color: var(--tl-color-navy);
+  font-size: var(--tl-font-size-20);
+}
+.textColumns[data-view="oracle"] [data-text="printed"],
+.textColumns[data-view="printed"] [data-text="oracle"] {
+  display: none;
+}
+.manaFacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tl-space-6);
+  margin: 0;
+}
+.manaFacts dt {
+  color: var(--tl-color-text-muted);
+  font-size: var(--tl-font-size-12);
+  margin-block-end: 0.4rem;
+}
+.manaFacts dd {
+  margin: 0;
+  min-height: 1.5rem;
+}
+.manaSymbol {
+  display: inline-block;
+  width: 1.1em;
+  height: 1.1em;
+  vertical-align: -0.13em;
+  margin-inline: 0.05em;
+}
+.typeLine {
+  padding-block: var(--tl-space-4);
+  border-block: 1px solid var(--tl-color-border);
+  margin-block: var(--tl-space-6);
+  font-weight: var(--tl-font-weight-semibold);
+}
+.rulesText {
+  white-space: pre-wrap;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.characteristics {
+  font-weight: var(--tl-font-weight-semibold);
+  text-align: right;
+}
+.legalitySection {
+  margin-block-start: var(--tl-space-6);
+}
+.gamePanel.gamePanel,
+.pricePanel.pricePanel {
+  min-width: 0;
+  padding: var(--tl-space-6);
+  background: var(--card-surface);
+}
+.gamePanel h2,
+.pricePanel h2 {
+  margin: 0 0 var(--tl-space-4);
+  font-size: var(--tl-font-size-20);
+  color: var(--tl-color-navy);
+}
+.legalities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.legality {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  padding: 0.3rem 0.85rem;
+  border: 1px solid color-mix(in srgb, #7ee6a7 90%, black);
+  border-radius: 2rem;
+  color: #7ee6a7;
+  background: #10232a;
+  font-size: var(--tl-font-size-12);
+  font-weight: var(--tl-font-weight-semibold);
+  white-space: nowrap;
+}
+.legality[data-legality="not_legal"],
+.legality[data-legality="banned"] {
+  color: #ff939c;
+  border-color: color-mix(in srgb, #ff939c 90%, black);
+}
+.legality[data-legality="restricted"] {
+  color: #f2d384;
+  border-color: color-mix(in srgb, #f2d384 90%, black);
+}
+.legality[data-legality="not_legal"]::before,
+.legality[data-legality="banned"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    155deg,
+    transparent calc(50% - 0.8px),
+    color-mix(in srgb, #ff939c 90%, black) 50%,
+    transparent calc(50% + 0.8px)
+  );
+}
+.legality > span {
+  position: relative;
+  background: #10232a;
+  padding-inline: 0.1rem;
+}
+.legality:focus-visible {
+  outline: 2px solid var(--tl-color-navy);
+  outline-offset: 3px;
+}
+.rulings {
+  list-style: none;
+  display: grid;
+  gap: var(--tl-space-4);
+  margin: 0;
+  padding: 0;
+}
+.rulings li + li {
+  border-block-start: 1px solid var(--tl-color-border);
+  padding-block-start: var(--tl-space-4);
+}
+.rulings time {
+  font-size: var(--tl-font-size-12);
+  color: var(--tl-color-text-muted);
+}
+.rulings p {
+  margin: 0.3rem 0 0;
+  line-height: 1.7;
+}
+.sectionHeading {
+  justify-content: space-between;
+}
+.sectionHeading h2 {
+  margin-block-end: 0;
+}
+.historyControls {
+  justify-content: flex-end;
+}
+.caveat,
+.empty {
+  margin-block: var(--tl-space-4);
+  color: var(--tl-color-text-muted);
+  font-size: var(--tl-font-size-14);
+}
+.chart {
+  margin-block-start: var(--tl-space-6);
+}
+.chartLegend {
+  display: flex;
+  gap: var(--tl-space-3);
+  flex-wrap: wrap;
+}
+.chartLegend button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: transparent;
+  border: 0;
+  border-block-end: 3px solid var(--series-color);
+  padding: 0.4rem;
+  font-size: var(--tl-font-size-12);
+  color: var(--tl-color-text);
+}
+.chartLegend button[aria-pressed="false"] {
+  opacity: 0.5;
+  border-block-end-color: transparent;
+}
+.chartSvg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  margin-block-start: var(--tl-space-4);
+}
+.chartSvg text {
+  fill: var(--tl-color-text-muted);
+  font: 12px var(--tl-font-sans);
+}
+.chartGrid {
+  stroke: var(--tl-color-border);
+  stroke-dasharray: 4 4;
+}
+.chartReadout {
+  text-align: center;
+  min-height: 1.5rem;
+  font-size: var(--tl-font-size-12);
+  color: var(--tl-color-text-muted);
+}
+.observationsLink {
+  display: inline-block;
+  margin-block-start: var(--tl-space-3);
+  font-size: var(--tl-font-size-12);
+}
+.allPrices.allPrices {
+  margin-block-start: var(--tl-space-3);
+  background: transparent;
+}
+.allPrices tr[aria-current="true"] {
+  background: var(--tl-color-gray-50);
+}
+.priceRow {
+  cursor: pointer;
+}
+.priceRow:hover,
+.priceRow:focus-within {
+  background: #ecf0f9;
+}
+.printingPreview {
+  position: fixed;
+  z-index: 45;
+  top: var(--preview-top);
+  left: var(--preview-left);
+  width: var(--preview-width);
+  filter: drop-shadow(0 8px 16px rgb(5 17 32 / 35%));
+}
+.printingPreview > a {
+  display: block;
+  border-radius: 0.8rem;
+}
+.printingPreview > a:focus-visible {
+  outline: 3px solid var(--tl-color-navy);
+  outline-offset: 4px;
+}
+.pagination {
+  margin-block-start: var(--tl-space-4);
+  justify-content: flex-end;
+}
+@media (min-width: 48rem) {
+  .hero {
+    grid-template-columns: minmax(15rem, 29%) minmax(0, 1fr);
+  }
+}
+@media (min-width: 64rem) {
+  .allPrices.allPrices table {
+    min-width: 0;
+  }
+  .allPrices.allPrices th,
+  .allPrices.allPrices td {
+    white-space: normal;
+    padding: 0.65rem 0.5rem;
+    font-size: var(--tl-font-size-12);
+  }
+  .allPrices th:first-child,
+  .allPrices td:first-child {
+    max-width: 19rem;
+  }
+}
+@media (max-width: 47.999rem) {
+  .cardSurface.cardSurface {
+    --card-padding: var(--tl-space-4);
+    --pennant-width: 32px;
+    --pennant-height: 44px;
+  }
+  .header {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "identity" "back" "name" "selectors";
+  }
+  .identityPennants {
+    margin-block-end: var(--tl-space-2);
+  }
+  .cardSurface.cardSurface,
+  .gamePanel.gamePanel,
+  .pricePanel.pricePanel {
+    padding: var(--tl-space-4);
+  }
+  .selectors {
+    flex-basis: 100%;
+  }
+  .headerPrices {
+    gap: 0.65rem;
+    font-size: var(--tl-font-size-12);
+  }
+  .headerPrices .providerPrice {
+    gap: 0.25rem;
+  }
+  .headerPrices .providerIcon {
+    width: 1rem;
+    height: 1rem;
+  }
+  .sectionHeading,
+  .historyControls {
+    align-items: start;
+    justify-content: start;
+  }
+  .chartSvg {
+    min-height: 13rem;
+  }
+  .chartSvg text {
+    font-size: 14px;
+  }
+}
+@media (pointer: coarse) {
+  .setSelector select,
+  .selectors .pill {
+    min-height: 2rem;
+    height: 2rem;
+  }
+}

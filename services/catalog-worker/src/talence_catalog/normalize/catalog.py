@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import gzip
+import json
+import zlib
 from collections.abc import Iterator, Mapping, Sequence
 from pathlib import Path
 from typing import Any, cast
@@ -8,6 +11,7 @@ import ijson  # type: ignore[import-untyped]
 
 from talence_catalog.models import (
     CatalogSet,
+    CatalogSourceFormat,
     ExternalIdentifier,
     Face,
     Legality,
@@ -21,8 +25,31 @@ from talence_catalog.models import (
 from talence_catalog.normalize.card import NormalizationError, normalize_card
 from talence_catalog.normalize.sets import normalize_sets
 
+LEGALITY_PRECEDENCE = {
+    "not_legal": 0,
+    "legal": 1,
+    "restricted": 2,
+    "banned": 3,
+}
 
-def iter_card_objects(source_path: Path) -> Iterator[dict[str, Any]]:
+
+def iter_card_objects(
+    source_path: Path,
+    *,
+    source_format: CatalogSourceFormat = "json_array",
+) -> Iterator[dict[str, Any]]:
+    """Iterate a supported Scryfall bulk source without materializing it."""
+
+    if source_format == "json_array":
+        yield from _iter_json_array_card_objects(source_path)
+        return
+    if source_format == "jsonl_gzip":
+        yield from _iter_gzip_json_lines_card_objects(source_path)
+        return
+    raise ValueError(f"Unsupported catalog source format: {source_format}.")
+
+
+def _iter_json_array_card_objects(source_path: Path) -> Iterator[dict[str, Any]]:
     """Iterate a top-level Scryfall card array without materializing the file."""
 
     with source_path.open("rb") as source:
@@ -30,6 +57,29 @@ def iter_card_objects(source_path: Path) -> Iterator[dict[str, Any]]:
             if not isinstance(item, dict):
                 raise NormalizationError("Every bulk catalog item must be an object.")
             yield cast(dict[str, Any], item)
+
+
+def _iter_gzip_json_lines_card_objects(source_path: Path) -> Iterator[dict[str, Any]]:
+    """Stream a gzip-compressed Scryfall JSON Lines source one object at a time."""
+
+    try:
+        with gzip.open(source_path, "rt", encoding="utf-8", newline="") as source:
+            for line_number, line in enumerate(source, start=1):
+                try:
+                    item = json.loads(line)
+                except json.JSONDecodeError as error:
+                    raise NormalizationError(
+                        f"Bulk JSON Lines item {line_number} is not valid JSON."
+                    ) from error
+                if not isinstance(item, dict):
+                    raise NormalizationError(
+                        f"Bulk JSON Lines item {line_number} must be an object."
+                    )
+                yield cast(dict[str, Any], item)
+    except NormalizationError:
+        raise
+    except (EOFError, UnicodeError, gzip.BadGzipFile, zlib.error) as error:
+        raise NormalizationError("Bulk JSON Lines gzip stream is invalid.") from error
 
 
 def iter_set_objects(source_path: Path) -> Iterator[dict[str, Any]]:
@@ -65,6 +115,7 @@ def iter_normalized_card_batches(
     ingested_at: str,
     stale_after: str | None,
     batch_size: int,
+    source_format: CatalogSourceFormat = "json_array",
 ) -> Iterator[NormalizedBatch]:
     """Stream cards and emit bounded, internally deduplicated staging batches."""
 
@@ -72,7 +123,10 @@ def iter_normalized_card_batches(
         raise ValueError("batch_size must be greater than zero.")
 
     pending: list[NormalizedCard] = []
-    for raw_card in iter_card_objects(source_path):
+    streamed_oracle_cards: dict[str, OracleCard] = {}
+    streamed_legalities: dict[tuple[str, str], Legality] = {}
+    streamed_external_ids: dict[tuple[str, str, str], ExternalIdentifier] = {}
+    for raw_card in iter_card_objects(source_path, source_format=source_format):
         raw_set_id = raw_card.get("set_id")
         authoritative_set = catalog_sets.get(raw_set_id) if isinstance(raw_set_id, str) else None
         if authoritative_set is None:
@@ -89,11 +143,21 @@ def iter_normalized_card_batches(
             )
         )
         if len(pending) == batch_size:
-            yield _build_batch(pending)
+            yield _filter_streamed_identity_replays(
+                _build_batch(pending),
+                oracle_cards=streamed_oracle_cards,
+                legalities=streamed_legalities,
+                external_ids=streamed_external_ids,
+            )
             pending.clear()
 
     if pending:
-        yield _build_batch(pending)
+        yield _filter_streamed_identity_replays(
+            _build_batch(pending),
+            oracle_cards=streamed_oracle_cards,
+            legalities=streamed_legalities,
+            external_ids=streamed_external_ids,
+        )
 
 
 def normalize_catalog_file(
@@ -103,6 +167,7 @@ def normalize_catalog_file(
     ingested_at: str,
     sets_path: Path | None = None,
     stale_after: str | None = None,
+    source_format: CatalogSourceFormat = "json_array",
 ) -> NormalizedCatalog:
     authoritative_sets = (
         {catalog_set.set_id: catalog_set for catalog_set in normalize_set_file(sets_path)}
@@ -118,7 +183,7 @@ def normalize_catalog_file(
     prices: dict[tuple[str, str, str, str], PriceObservation] = {}
     cards_seen = 0
 
-    for raw_card in iter_card_objects(source_path):
+    for raw_card in iter_card_objects(source_path, source_format=source_format):
         raw_set_id = raw_card.get("set_id")
         catalog_set = (
             authoritative_sets.get(raw_set_id)
@@ -164,12 +229,7 @@ def normalize_catalog_file(
                 "face",
             )
         for legality in normalized.legalities:
-            _store_consistent(
-                legalities,
-                (legality.oracle_card_id, legality.format_code),
-                legality,
-                "legality",
-            )
+            _store_legality(legalities, legality)
         for identifier in normalized.external_ids:
             _store_consistent(
                 external_ids,
@@ -234,12 +294,7 @@ def _build_batch(cards: Sequence[NormalizedCard]) -> NormalizedBatch:
         for face in normalized.faces:
             _store_consistent(faces, (face.printing_id, face.face_index), face, "face")
         for legality in normalized.legalities:
-            _store_consistent(
-                legalities,
-                (legality.oracle_card_id, legality.format_code),
-                legality,
-                "legality",
-            )
+            _store_legality(legalities, legality)
         for identifier in normalized.external_ids:
             _store_consistent(
                 external_ids,
@@ -270,6 +325,65 @@ def _build_batch(cards: Sequence[NormalizedCard]) -> NormalizedBatch:
     )
 
 
+def _filter_streamed_identity_replays(
+    batch: NormalizedBatch,
+    *,
+    oracle_cards: dict[str, OracleCard],
+    legalities: dict[tuple[str, str], Legality],
+    external_ids: dict[tuple[str, str, str], ExternalIdentifier],
+) -> NormalizedBatch:
+    """Suppress stable cross-batch identity replays while retaining validation."""
+
+    new_oracle_cards: list[OracleCard] = []
+    for oracle_card in batch.oracle_cards:
+        oracle_key = oracle_card.oracle_card_id
+        existing_oracle = oracle_cards.get(oracle_key)
+        if existing_oracle is None:
+            oracle_cards[oracle_key] = oracle_card
+            new_oracle_cards.append(oracle_card)
+        elif existing_oracle != oracle_card:
+            raise NormalizationError(f"Conflicting normalized oracle card identity: {oracle_key}.")
+
+    changed_legalities: list[Legality] = []
+    for legality in batch.legalities:
+        legality_key = (legality.oracle_card_id, legality.format_code)
+        existing_legality = legalities.get(legality_key)
+        if existing_legality is None or (
+            LEGALITY_PRECEDENCE[legality.legality] > LEGALITY_PRECEDENCE[existing_legality.legality]
+        ):
+            legalities[legality_key] = legality
+            changed_legalities.append(legality)
+
+    new_external_ids: list[ExternalIdentifier] = []
+    for identifier in batch.external_ids:
+        identifier_key = (
+            identifier.provider,
+            identifier.identifier_type,
+            identifier.identifier_value,
+        )
+        existing_identifier = external_ids.get(identifier_key)
+        if existing_identifier is None:
+            external_ids[identifier_key] = identifier
+            new_external_ids.append(identifier)
+        elif existing_identifier != identifier:
+            raise NormalizationError(
+                "External identifier "
+                f"{identifier.provider}/{identifier.identifier_type}/"
+                f"{identifier.identifier_value} maps to multiple entities."
+            )
+
+    return NormalizedBatch(
+        cards_seen=batch.cards_seen,
+        sets=batch.sets,
+        oracle_cards=tuple(new_oracle_cards),
+        printings=batch.printings,
+        faces=batch.faces,
+        legalities=tuple(changed_legalities),
+        external_ids=tuple(new_external_ids),
+        prices=batch.prices,
+    )
+
+
 def _store_consistent[Key, Record](
     destination: dict[Key, Record],
     key: Key,
@@ -280,3 +394,18 @@ def _store_consistent[Key, Record](
     if existing is not None and existing != value:
         raise NormalizationError(f"Conflicting normalized {label} identity: {key}.")
     destination[key] = value
+
+
+def _store_legality(
+    destination: dict[tuple[str, str], Legality],
+    value: Legality,
+) -> None:
+    """Merge printing observations into one deterministic Oracle-card legality."""
+
+    key = (value.oracle_card_id, value.format_code)
+    existing = destination.get(key)
+    if existing is None or existing == value:
+        destination[key] = value
+        return
+    if LEGALITY_PRECEDENCE[value.legality] > LEGALITY_PRECEDENCE[existing.legality]:
+        destination[key] = value

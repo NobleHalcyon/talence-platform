@@ -33,6 +33,7 @@ export default defineConfig({
     command: `npm run dev -- --hostname 127.0.0.1 --port ${port}`,
     env: {
       ...process.env,
+      TALENCE_ISOLATED_PREVIEW: "true",
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "",
       NEXT_PUBLIC_SUPABASE_URL: "",
       TALENCE_ENABLE_STATIC_APP_PREVIEW: "true",

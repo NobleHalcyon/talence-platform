@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
-from typing import Any
+from typing import Any, Self
 
 import psycopg
 from psycopg import Connection
@@ -40,6 +40,7 @@ from talence_catalog.store import (
 )
 
 MAX_DATABASE_ERROR_SUMMARY_LENGTH = 500
+PROMOTION_STATEMENT_TIMEOUT = "6h"
 type StageRecord = (
     CatalogSet | OracleCard | Printing | Face | Legality | ExternalIdentifier | PriceObservation
 )
@@ -218,7 +219,7 @@ class PostgresCatalogStore:
         self._owns_connection = owns_connection
 
     @classmethod
-    def connect(cls, database_url: str) -> PostgresCatalogStore:
+    def connect(cls, database_url: str) -> Self:
         if not database_url:
             raise ValueError("A non-empty catalog worker database URL is required.")
         try:
@@ -226,6 +227,7 @@ class PostgresCatalogStore:
                 database_url,
                 application_name="talence-catalog-worker",
             )
+            connection.read_only = False
         except psycopg.Error as error:
             raise CatalogStoreError("Unable to connect to the catalog database.") from error
         return cls(connection, owns_connection=True)
@@ -234,7 +236,7 @@ class PostgresCatalogStore:
         if self._owns_connection:
             self._connection.close()
 
-    def __enter__(self) -> PostgresCatalogStore:
+    def __enter__(self) -> Self:
         return self
 
     def __exit__(self, *_: object) -> None:
@@ -519,6 +521,7 @@ class PostgresCatalogStore:
                 "catalog_version": catalog_version,
             },
             operation="promote staged catalog import",
+            statement_timeout=PROMOTION_STATEMENT_TIMEOUT,
         )
         raw_counts = payload.get("counts")
         if not isinstance(raw_counts, Mapping):
@@ -688,9 +691,15 @@ class PostgresCatalogStore:
         parameters: Mapping[str, object],
         *,
         operation: str,
+        statement_timeout: str | None = None,
     ) -> dict[str, object]:
         try:
             with self._connection.transaction():
+                if statement_timeout is not None:
+                    self._connection.execute(
+                        "SELECT set_config('statement_timeout', %(timeout)s, true)",
+                        {"timeout": statement_timeout},
+                    )
                 row = self._connection.execute(statement, parameters).fetchone()
         except psycopg.Error as error:
             if error.diag.message_primary == "talence_catalog_sync_disabled":
@@ -731,6 +740,20 @@ def _consistent_upsert_sql(spec: StageSpec) -> str:
         for column in spec.columns
     )
     conflict_columns = ", ".join(spec.key_columns)
+    if spec.attribute == "legalities":
+        return (
+            f"INSERT INTO app_private.{spec.table} AS staged ({insert_columns}) "
+            f"VALUES ({placeholders}) "
+            f"ON CONFLICT ({conflict_columns}) DO UPDATE SET legality = "
+            "CASE "
+            "WHEN staged.legality = 'banned' OR EXCLUDED.legality = 'banned' "
+            "THEN 'banned' "
+            "WHEN staged.legality = 'restricted' OR EXCLUDED.legality = 'restricted' "
+            "THEN 'restricted' "
+            "WHEN staged.legality = 'legal' OR EXCLUDED.legality = 'legal' "
+            "THEN 'legal' "
+            "ELSE 'not_legal' END"
+        )
     value_columns = tuple(column for column in spec.columns if column not in spec.key_columns)
     assignments = ", ".join(f"{column} = EXCLUDED.{column}" for column in value_columns)
     existing_row = ", ".join(f"staged.{column}" for column in value_columns)

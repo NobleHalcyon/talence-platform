@@ -1,24 +1,20 @@
 import { notFound } from "next/navigation";
 
-import { ButtonLink, ErrorState, InlineAlert, Section } from "@talence/ui";
+import { ButtonLink, InlineAlert } from "@talence/ui";
 
-import { CollectionInventoryControls } from "@/components/collections/collection-controls";
-import { CollectionEditForm } from "@/components/collections/collection-list";
 import {
-  CollectionNavigation,
+  CollectionDates,
+  CollectionHeaderActions,
+} from "@/components/collections/collection-detail-header";
+import {
   CollectionReadErrorState,
   CollectionStatusNotice,
   PreviewBadge,
 } from "@/components/collections/collection-shared";
-import {
-  CollectionAnalyticsView,
-  CollectionSummaryView,
-} from "@/components/collections/collection-summary";
 import { InventoryBrowser } from "@/components/collections/inventory-browser";
-import { CollectionLifecycleControl } from "@/components/collections/lifecycle-control";
+import { CollectionSettings } from "@/components/collections/collection-settings";
 import { PageFrame } from "@/components/shell/page-frame";
 import {
-  loadCollectionAnalytics,
   loadCollectionDetail,
   loadCollectionInventoryPage,
   loadCollectionList,
@@ -29,7 +25,6 @@ import {
   parseCollectionInventoryQuery,
 } from "@/features/collections/query";
 import { validateUuid } from "@/lib/auth/validation";
-import { activeFilterCount } from "@/features/filters/model";
 
 export const metadata = {
   title: "Collection",
@@ -50,15 +45,10 @@ export default async function CollectionPage({
   const validated = validateUuid(collectionId);
   if (!validated.ok) notFound();
   const parsed = parseCollectionInventoryQuery(parameters, preferredView);
-  const analyticsPromise =
-    parsed.query.view === "analytical"
-      ? loadCollectionAnalytics(validated.value, parsed.query)
-      : Promise.resolve(null);
-  const [inventory, detail, collections, analytics] = await Promise.all([
+  const [inventory, detail, collections] = await Promise.all([
     loadCollectionInventoryPage(validated.value, parsed.query),
     loadCollectionDetail(validated.value),
     loadCollectionList(false),
-    analyticsPromise,
   ]);
   if (
     (!inventory.ok && inventory.reason === "not_found") ||
@@ -69,129 +59,39 @@ export default async function CollectionPage({
   const title = detail.ok ? detail.data.collection.name : "Collection";
   const returnTo = collectionInventoryHref(validated.value, parsed.query);
   const failure = !detail.ok ? detail : !inventory.ok ? inventory : null;
-  const analytical = parsed.query.view === "analytical";
-  const filtersActive = Boolean(parsed.query.query || activeFilterCount(parsed.query.filters));
 
   return (
     <PageFrame
-      eyebrow="Collection inventory"
       title={title}
-      description="Structured and gallery editing reconcile against one balance model; analytical totals come from finish-specific database aggregates."
-      action={
-        detail.ok ? (
-          <div>
-            {detail.data.collection.status === "active" && detail.data.permissions.canEdit ? (
-              <>
-                <ButtonLink
-                  href={`/app/collections/${validated.value}/import`}
-                  variant="secondary"
-                  size="small"
-                >
-                  Import CSV
-                </ButtonLink>{" "}
-              </>
-            ) : null}
-            <ButtonLink
-              href={`/app/collections/${validated.value}/export`}
-              variant="secondary"
-              size="small"
-            >
-              Export CSV
-            </ButtonLink>
-          </div>
-        ) : undefined
-      }
+      fullWidth
+      titleAction={detail.ok ? <CollectionSettings detail={detail.data} /> : undefined}
+      titleMeta={detail.ok ? <CollectionDates detail={detail.data} /> : undefined}
+      action={detail.ok ? <CollectionHeaderActions detail={detail.data} /> : undefined}
     >
       <CollectionStatusNotice status={parameters.status} requestId={parameters.request_id} />
-      {detail.ok ? (
-        <CollectionNavigation collection={detail.data.collection} active="inventory" />
-      ) : null}
       {inventory.ok && detail.ok ? (
         <div>
           {inventory.preview ? <PreviewBadge /> : null}
-          {analytical ? (
-            <Section
-              title="Whole collection baseline"
-              description="This unfiltered summary remains the collection-wide reference; the grouped analysis below follows the current inventory filters."
-            >
-              <CollectionSummaryView summary={inventory.data.summary} />
-            </Section>
-          ) : (
-            <CollectionSummaryView summary={inventory.data.summary} />
-          )}
-          <div>
-            <CollectionEditForm detail={detail.data} />
-            <div>
-              {detail.data.collection.status === "active" ? (
-                <CollectionLifecycleControl
-                  collection={detail.data.collection}
-                  operation="archive"
-                  disabled={!detail.data.permissions.canArchive}
-                />
-              ) : (
-                <CollectionLifecycleControl
-                  collection={detail.data.collection}
-                  operation="restore"
-                  disabled={!detail.data.permissions.canEdit}
-                />
-              )}
-              <CollectionLifecycleControl
-                collection={detail.data.collection}
-                operation="delete"
-                disabled={!detail.data.permissions.canDelete}
-              />
-            </div>
-          </div>
           {parsed.notices.map((notice) => (
             <InlineAlert title="Filter adjusted" tone="warning" key={notice}>
               {notice}
             </InlineAlert>
           ))}
-          <CollectionInventoryControls
-            collectionId={validated.value}
+          <InventoryBrowser
+            key={validated.value}
+            items={inventory.data.balances}
             query={parsed.query}
             resultCount={inventory.data.totalCount}
+            view={parsed.query.view === "gallery" ? "gallery" : "structured"}
+            collections={collections.ok ? collections.data.items : []}
+            collectionId={validated.value}
+            returnTo={returnTo}
+            occurredAt={new Date().toISOString()}
+            canMutate={
+              detail.data.collection.status === "active" && detail.data.permissions.canEdit
+            }
           />
-          {analytical ? (
-            analytics && analytics.ok ? (
-              <Section
-                title="Filtered analysis"
-                description={
-                  filtersActive
-                    ? "Grouped quantities and values honor the current shared filter expression."
-                    : "No inventory filters are active, so these grouped quantities and values cover the full collection."
-                }
-              >
-                <CollectionAnalyticsView analytics={analytics.data} />
-              </Section>
-            ) : analytics && !analytics.ok ? (
-              <CollectionReadErrorState
-                reason={analytics.reason}
-                requestId={analytics.requestId}
-                subject="collection analytics"
-                genericTitle="Analytical totals could not be loaded"
-                retryHref={returnTo}
-              />
-            ) : (
-              <ErrorState
-                title="Analytical totals could not be loaded"
-                message="Inventory remains unchanged. Retry the analytical view."
-              />
-            )
-          ) : (
-            <InventoryBrowser
-              items={inventory.data.balances}
-              view={parsed.query.view === "gallery" ? "gallery" : "structured"}
-              collections={collections.ok ? collections.data.items : []}
-              collectionId={validated.value}
-              returnTo={returnTo}
-              occurredAt={new Date().toISOString()}
-              canMutate={
-                detail.data.collection.status === "active" && detail.data.permissions.canEdit
-              }
-            />
-          )}
-          {!analytical && inventory.data.nextCursor ? (
+          {inventory.data.nextCursor ? (
             <ButtonLink
               href={collectionInventoryHref(validated.value, parsed.query, {
                 cursor: inventory.data.nextCursor,

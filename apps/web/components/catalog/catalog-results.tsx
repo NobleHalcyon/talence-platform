@@ -1,31 +1,14 @@
 import { randomUUID } from "node:crypto";
-
-import Link from "next/link";
-
-import {
-  Badge,
-  Button,
-  ButtonLink,
-  CardImage,
-  CursorControls,
-  DataTable,
-  PriceDisplay,
-  Select,
-  StatusBadge,
-} from "@talence/ui";
-
-import { AddToCollection } from "@/components/collections/add-to-collection";
+import { Badge, Button, ButtonLink, Select } from "@talence/ui";
 import { catalogHref, catalogQueryToSearchParams } from "@/features/catalog/query";
 import type {
   CatalogFreshness,
   CatalogDeckOption,
-  CatalogSearchItem,
   CatalogSearchQuery,
   CatalogSearchResult,
 } from "@/features/catalog/types";
-
+import { CatalogInfiniteResults } from "./catalog-infinite-results";
 import styles from "./catalog.module.css";
-import { CatalogAddToDeck } from "./catalog-add-to-deck";
 
 function formatInstant(value: string | null): string {
   if (!value) {
@@ -68,31 +51,10 @@ export function CatalogFreshnessSummary({
   );
 }
 
-function faceImages(item: CatalogSearchItem) {
-  return item.faces.map((face, index) => ({
-    src: face.imageNormalUri ?? face.imageLargeUri ?? face.imageSmallUri,
-    alt:
-      item.faces.length > 1
-        ? `${face.name}, face ${index + 1} of ${item.name}`
-        : `${face.name} from ${item.set.name}`,
-    label: face.name,
-  }));
-}
-
-function detailsHref(item: CatalogSearchItem, from: string): string {
-  const pathname = item.cardId
-    ? `/app/catalog/cards/${item.cardId}`
-    : `/app/catalog/printings/${item.printingId}`;
-  return `${pathname}?${new URLSearchParams({ from })}`;
-}
-
-function printingHref(item: CatalogSearchItem, from: string): string {
-  return `/app/catalog/printings/${item.printingId}?${new URLSearchParams({ from })}`;
-}
-
 function CatalogViewToggle({ query }: { query: CatalogSearchQuery }) {
   const preserved = catalogQueryToSearchParams(query, { cursor: null });
   preserved.delete("sort");
+  preserved.delete("sort_dir");
   return (
     <div className={styles.resultActions}>
       <form action="/app/catalog" method="get" className={styles.sortControl}>
@@ -102,9 +64,15 @@ function CatalogViewToggle({ query }: { query: CatalogSearchQuery }) {
         <label htmlFor="catalog-sort">Sort</label>
         <Select id="catalog-sort" name="sort" defaultValue={query.sort}>
           <option value="name">Name</option>
-          <option value="newest">Newest printing</option>
-          <option value="price_asc">Price, low to high</option>
-          <option value="price_desc">Price, high to low</option>
+          <option value="mana_value">Mana Value</option>
+          <option value="latest_printing">Latest Printing Date</option>
+          <option value="first_printing">First Printing Date</option>
+          <option value="price">Price</option>
+        </Select>
+        <label htmlFor="catalog-sort-direction">Direction</label>
+        <Select id="catalog-sort-direction" name="sort_dir" defaultValue={query.sortDirection}>
+          <option value="asc">Ascending</option>
+          <option value="desc">Descending</option>
         </Select>
         <Button type="submit" size="small" variant="secondary">
           Apply sort
@@ -131,196 +99,32 @@ function CatalogViewToggle({ query }: { query: CatalogSearchQuery }) {
   );
 }
 
-function FinishBadges({ item }: { item: CatalogSearchItem }) {
-  return (
-    <span className={styles.finishList} aria-label="Available finishes">
-      {item.finishes.length ? (
-        item.finishes.map((finish) => <Badge key={finish}>{finish}</Badge>)
-      ) : (
-        <span>Not supplied</span>
-      )}
-    </span>
-  );
-}
-
-function compactPrices(item: CatalogSearchItem): string[] {
-  return (
-    [
-      ["Nonfoil", item.displayPrices.nonfoil],
-      ["Foil", item.displayPrices.foil],
-    ] as const
-  ).flatMap(([label, price]) => {
-    if (!price) return [];
-    if (price.currency === "TIX") return [`${label} ${price.amount} TIX`];
-    const amount = Number(price.amount);
-    const formatted = Number.isFinite(amount)
-      ? new Intl.NumberFormat("en-US", {
-          style: "currency",
-          currency: price.currency,
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2,
-        }).format(amount)
-      : `${price.amount} ${price.currency}`;
-    return [`${label} ${formatted}`];
-  });
-}
-
-function CatalogGrid({
-  items,
-  from,
-  decks,
-}: {
-  items: CatalogSearchItem[];
-  from: string;
-  decks: CatalogDeckOption[];
-}) {
-  return (
-    <div className={styles.cardGrid} aria-label="Catalog results">
-      {items.map((item) => {
-        const addAttemptId = randomUUID();
-        const addOccurredAt = new Date().toISOString();
-        const prices = compactPrices(item);
-        return (
-          <article className={styles.catalogCard} key={item.printingId}>
-            <p className={styles.gridOracleName}>{item.oracleName}</p>
-            <CardImage
-              className={styles.gridImage}
-              alt={`${item.name} card image`}
-              faces={faceImages(item).slice(0, 1)}
-            />
-            <Link
-              className={styles.gridCardLink}
-              href={detailsHref(item, from)}
-              aria-label={`View ${item.oracleName}`}
-            />
-            <div className={styles.gridQuickActions}>
-              <AddToCollection
-                printingId={item.printingId}
-                name={item.name}
-                finishes={item.finishes}
-                attemptId={addAttemptId}
-                occurredAt={addOccurredAt}
-                iconOnly
-              />
-              <CatalogAddToDeck cardId={item.cardId} name={item.oracleName} decks={decks} />
-            </div>
-            <p className={styles.gridPrices}>
-              {prices.length ? prices.join(" · ") : "Price unavailable"}
-            </p>
-          </article>
-        );
-      })}
-    </div>
-  );
-}
-
-function CatalogTable({ items, from }: { items: CatalogSearchItem[]; from: string }) {
-  return (
-    <DataTable className={styles.catalogTable} label="Catalog results">
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Card</th>
-            <th scope="col">Printing</th>
-            <th scope="col">Language</th>
-            <th scope="col">Rarity</th>
-            <th scope="col">Finishes</th>
-            <th scope="col">Estimate</th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((item) => {
-            const addAttemptId = randomUUID();
-            const addOccurredAt = new Date().toISOString();
-            return (
-              <tr key={item.printingId}>
-                <td data-label="Card">
-                  <div className={styles.tableIdentity}>
-                    <CardImage
-                      className={styles.tableImage}
-                      alt={`${item.name} card image`}
-                      faces={faceImages(item).slice(0, 1)}
-                    />
-                    <span>
-                      <Link className={styles.primaryLink} href={detailsHref(item, from)}>
-                        {item.name}
-                      </Link>
-                      <span className={styles.secondaryText}>
-                        {item.typeLine ?? "Type unavailable"}
-                      </span>
-                    </span>
-                  </div>
-                </td>
-                <td data-label="Printing">
-                  <Link className={styles.primaryLink} href={printingHref(item, from)}>
-                    {item.set.code} #{item.collectorNumber}
-                  </Link>
-                  <span className={styles.secondaryText}>{item.set.name}</span>
-                </td>
-                <td data-label="Language">{item.language.toUpperCase()}</td>
-                <td data-label="Rarity">{item.rarity ?? "Unavailable"}</td>
-                <td data-label="Finishes">
-                  <FinishBadges item={item} />
-                </td>
-                <td data-label="Estimate">
-                  <PriceDisplay observation={item.bestPrice} />
-                  <AddToCollection
-                    printingId={item.printingId}
-                    name={item.name}
-                    finishes={item.finishes}
-                    attemptId={addAttemptId}
-                    occurredAt={addOccurredAt}
-                    compact
-                  />
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </DataTable>
-  );
-}
-
 export function CatalogResults({
   query,
   result,
+  preview,
   deckOptions = [],
+  browseScope,
 }: {
   query: CatalogSearchQuery;
   result: CatalogSearchResult;
   preview: boolean;
   deckOptions?: CatalogDeckOption[];
+  browseScope?: string;
 }) {
-  const from = catalogHref(query);
-  const countLabel =
-    result.totalCount === null
-      ? `${result.resultCount} results on this page`
-      : `${result.totalCount.toLocaleString("en-US")} results`;
-
+  const attemptSeed = randomUUID();
+  const scope = browseScope ?? (preview ? "preview" : null);
+  const cacheKey = scope ? `${scope}:${catalogHref(query)}` : null;
   return (
-    <section className={styles.results} aria-labelledby="catalog-results-title">
-      <div className={styles.resultHeader}>
-        <h2 id="catalog-results-title">{countLabel}</h2>
-        <CatalogViewToggle query={query} />
-      </div>
-      {query.view === "grid" ? (
-        <CatalogGrid items={result.items} from={from} decks={deckOptions} />
-      ) : (
-        <CatalogTable items={result.items} from={from} />
-      )}
-      <CursorControls
-        previousHref={
-          result.previousCursor ? catalogHref(query, { cursor: result.previousCursor }) : undefined
-        }
-        nextHref={result.nextCursor ? catalogHref(query, { cursor: result.nextCursor }) : undefined}
-        label={`Showing ${result.resultCount.toLocaleString("en-US")} of ${
-          result.totalCount?.toLocaleString("en-US") ?? "available"
-        }`}
-      />
-      {result.items.some((item) => item.digital) ? (
-        <StatusBadge tone="information">Digital results included by filter</StatusBadge>
-      ) : null}
-    </section>
+    <CatalogInfiniteResults
+      key={attemptSeed}
+      query={query}
+      initialResult={result}
+      cacheKey={cacheKey}
+      deckOptions={deckOptions}
+      attemptSeed={attemptSeed}
+      occurredAt={new Date().toISOString()}
+      toolbar={<CatalogViewToggle query={query} />}
+    />
   );
 }

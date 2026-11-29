@@ -411,3 +411,96 @@ Phase 3 is the auditable collection inventory slice: collections, immutable
 inventory transactions and lines, balances, transfers/reversals, import staging,
 idempotency/body-hash enforcement, valuation/freshness, workspace RLS, strict
 CSV preview/commit, responsive inventory UI, and mandatory concurrency tests.
+
+## 2026-08-30/31 production compatibility and first live import
+
+### Outcome
+
+The first production Scryfall catalog is active and independently verified:
+
+- active version `mtg-20260830T211755Z-5403d925-s1`;
+- active import `30c41771-3e37-4fa7-8f4e-52fed28fe804`;
+- provider object `922288cb-4bef-45e1-bb30-0c2bd3d3534f`, observed at
+  `2026-08-30T21:17:55.214Z`;
+- raw SHA-256
+  `d645cd0c52c8d1fcc129748aeab043ea74f19a8279cd606d31055d605e904db5`;
+- set-dependency SHA-256
+  `3bb8d10ecac0a7ca2fa657c5d6cefbf629d0a073282b6f4cad6fec0a4b39392f`;
+- catalog-identity SHA-256
+  `5403d925d46b91f643986e4129d8138b0ffe1425304ab7ed6666be09dd338a9d`;
+- 1,049 sets, 38,627 Oracle cards, 541,385 printings, 553,507 faces,
+  888,421 legalities, 667,736 external IDs, 357,955 prices, and zero
+  rejected source records;
+- all 357,955 prices were fresh at verification time, with no price/finish
+  mismatches and no empty printing finish lists;
+- the catalog sync gate remained enabled and no queued import remained.
+
+### Compatibility and hardening
+
+Scryfall's live `all_cards` source moved from a JSON-array `download_uri` to a
+gzip JSONL `jsonl_download_uri`. Worker 0.2.10 now validates the raw compressed
+size, approved media type, absent transport encoding, gzip signature,
+decompression, per-line JSON object shape, and truncated streams while
+normalizing incrementally.
+
+The production-sized source also established these normalization rules:
+
+- legality conflicts converge using `banned > restricted > legal > not_legal`;
+- only globally one-to-one Scryfall and MTGO identifiers enter the unique
+  external-ID registry;
+- prices are emitted only for finishes advertised by the printing;
+- Arena-only previews with no provider finishes receive virtual `nonfoil`;
+- provider sets with both `foil_only` and `nonfoil_only` clear both coarse
+  flags while retaining printing-level `etched` finishes;
+- punctuation-only card names use the database-compatible deterministic
+  `symbol` plus UTF-8 hexadecimal search sentinel.
+
+The database adapter now requests explicit read-write transactions and gives
+only atomic catalog promotion a bounded six-hour statement timeout. Streaming
+identity indexes suppress redundant Oracle-card, legality, and external-ID
+upserts across batches.
+
+### Production operations
+
+The previously committed
+`20260730010000_fix_live_catalog_search_normalization.sql` migration was the
+only schema migration applied and was recorded in production migration history.
+No new migration, function, policy, or RLS change was added by this operation.
+
+The active run began on worker 0.2.9. Before promotion, its two punctuation-only
+staged names were updated under an exact failed-run guard to the already
+committed migration's deterministic values; the forward worker containing that
+same behavior is 0.2.10. Production's first full population used one
+transaction that temporarily dropped 34 non-constraint indexes and 10 foreign
+keys, performed the validated bulk promotion, rebuilt all 34 indexes, re-added
+and validated all 10 foreign keys, and committed only after the schema inventory
+matched exactly. There is no lasting DDL deviation.
+
+Seven superseded failed generations were never promoted. Their import/source
+audit records were retained while 9,439,096 failed staging rows were permanently
+purged. Successful-run staging was purged by promotion. The seven staging tables
+were vacuumed, and the 392,233,383-byte preflight artifact was permanently
+removed from local temp storage; the audited upstream artifact remains
+re-downloadable.
+
+### Verification
+
+- Worker pytest: 101 passed, 3 environment-gated integration tests skipped.
+- Ruff lint: pass; Ruff format check: 43 files already formatted.
+- Strict mypy: 25 source files passed.
+- `talence-catalog status`: database configured, sync enabled, active version
+  and import aligned, no queued import.
+- Independent production audit: exact public and active counts matched,
+  successful staging was empty, 34/34 non-constraint indexes were valid, and
+  10/10 foreign keys were present and validated.
+- Indexed smoke queries returned 3 printings for `_____` and 707 for
+  `Black Lotus`.
+- No application route or UI changed, so no route screenshot was required.
+
+### Remaining manual work and deviations
+
+- Deploy worker 0.2.10 before the next automated or operator-run refresh.
+- Production does not yet contain the unrelated later catalog-filter projection
+  migrations; they were intentionally excluded from this refresh.
+- No canonical behavior, locked-stack, RLS, inventory, device, or robot-state
+  deviation remains.

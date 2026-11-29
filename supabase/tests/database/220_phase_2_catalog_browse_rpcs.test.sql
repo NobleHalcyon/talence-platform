@@ -1,6 +1,6 @@
 begin;
 
-select plan(74);
+select plan(84);
 
 create function pg_temp.create_auth_user(
   p_user_id uuid,
@@ -643,8 +643,8 @@ select is(
     public.catalog_search(p_query => 'Tie Crd')
       ->> 'total_count'
   )::integer,
-  1,
-  'index-backed trigram matching tolerates a representative typo in Oracle mode'
+  0,
+  'multiword queries do not broaden into fuzzy matches missing a search word'
 );
 select is(
   (
@@ -947,6 +947,7 @@ values (
   '83000000-0000-4000-8000-000000000001',
   '2026-07-28 00:00:00+00'
 );
+refresh materialized view app_private.catalog_printing_sort_prices;
 set local role authenticated;
 
 select is(
@@ -1057,6 +1058,20 @@ select is((public.catalog_filter_search(p_filters => '{"id":"root","operator":"a
   'release-date ranges constrain eligible printings');
 select is((public.catalog_filter_search(p_filters => '{"id":"root","operator":"and","children":[{"id":"logic","operator":"or","negated":true,"children":[{"id":"set","field":"set","comparator":"is","value":["AAA"]},{"id":"type","field":"cardType","comparator":"any","value":["Instant"],"negated":true}]}]}'::jsonb) ->> 'total_count')::integer, 1,
   'AND/OR plus rule and group NOT are evaluated server-side');
+select is(public.catalog_filter_search() ->> 'sort', 'name_asc',
+  'filtered catalog sorting defaults to name ascending');
+select is(public.catalog_filter_search(p_sort => 'name_desc') -> 'items' -> 0 ->> 'card_name', 'Transform Test',
+  'name sorting supports an independent descending direction');
+select is(public.catalog_filter_search(p_sort => 'mana_value_asc') -> 'items' -> 0 ->> 'card_name', 'Tie Card',
+  'mana-value sorting defaults from lowest to highest');
+select is(public.catalog_filter_search(p_sort => 'mana_value_desc') -> 'items' -> 0 ->> 'card_name', 'Transform Test',
+  'mana-value sorting supports descending direction');
+select is(public.catalog_filter_search(p_sort => 'latest_printing_asc', p_return_all_variants => true) -> 'items' -> 0 ->> 'printing_id', '87000000-0000-4000-8000-000000000001',
+  'latest-printing sorting supports chronological ascending order');
+select is(public.catalog_filter_search(p_sort => 'first_printing_desc') -> 'items' -> 0 ->> 'card_name', 'Transform Test',
+  'first-printing sorting uses each Oracle card full printing history');
+select is(public.catalog_filter_search(p_sort => 'price_desc') -> 'items' -> 0 ->> 'card_name', 'Transform Test',
+  'price sorting supports high-to-low direction');
 select throws_ok(
   $$select public.catalog_filter_search(p_filters => '{"id":"root","operator":"and","children":[{"id":"one","operator":"and","children":[{"id":"two","operator":"and","children":[{"id":"three","operator":"and","children":[]}]}]}]}'::jsonb)$$,
   '22023', 'talence_catalog_filter_invalid',
@@ -1087,6 +1102,28 @@ select isnt(
 from first_page cross join second_page;
 
 reset role;
+select is(
+  (
+    select replace(setting, 'statement_timeout=', '')
+    from pg_roles
+    cross join lateral unnest(rolconfig) as setting
+    where rolname = 'authenticated' and setting like 'statement_timeout=%'
+  ),
+  '30s',
+  'authenticated catalog requests have a bounded 30-second operational timeout'
+);
+select ok(
+  exists (
+    select 1
+    from app_private.catalog_printing_filter_documents
+    where printing_id = '87000000-0000-4000-8000-000000000001'
+  ),
+  'catalog promotion refreshes the flattened printing filter projection'
+);
+select ok(
+  exists (select 1 from app_private.catalog_filter_count_cache),
+  'catalog filter searches cache exact counts by normalized scope'
+);
 set local role service_role;
 select is(
   (

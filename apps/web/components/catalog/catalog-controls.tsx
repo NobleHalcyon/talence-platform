@@ -68,6 +68,7 @@ export function CatalogControls({
         nondefault: query.includeNondefault,
         variants: query.returnAllVariants ? "all" : null,
         sort: query.sort === "name" ? null : query.sort,
+        sort_dir: query.sortDirection === "asc" ? null : query.sortDirection,
         view: query.view,
         page_size: query.pageSize === 30 ? null : query.pageSize,
       }}

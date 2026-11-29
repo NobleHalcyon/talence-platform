@@ -5,7 +5,6 @@ import { notFound } from "next/navigation";
 import { ButtonLink } from "@talence/ui";
 
 import {
-  CollectionNavigation,
   CollectionReadErrorState,
   CollectionStatusNotice,
   PreviewBadge,
@@ -57,7 +56,6 @@ export default async function CollectionImportPage({
       <CollectionStatusNotice status={parameters.status} requestId={parameters.request_id} />
       {detail.ok ? (
         <>
-          <CollectionNavigation collection={detail.data.collection} active="import" />
           {detail.preview ? <PreviewBadge /> : null}
           {initialPreview && !initialPreview.ok ? (
             <CollectionReadErrorState

@@ -1,6 +1,6 @@
-import { ButtonLink, ErrorState, InlineAlert, Tabs } from "@talence/ui";
+import { ButtonLink, ErrorState, InlineAlert } from "@talence/ui";
 
-import type { CollectionLoadFailureReason, CollectionRecord } from "@/features/collections/types";
+import type { CollectionLoadFailureReason } from "@/features/collections/types";
 import { safeRequestId } from "@/lib/auth/safe-status";
 
 import styles from "./collections.module.css";
@@ -19,6 +19,11 @@ const STATUS_MESSAGES: Readonly<
   collection_updated: {
     title: "Collection updated",
     message: "The latest collection details are saved.",
+    tone: "success",
+  },
+  collection_default_updated: {
+    title: "Default collection updated",
+    message: "This is now your default collection for this workspace.",
     tone: "success",
   },
   collection_archived: {
@@ -43,7 +48,8 @@ const STATUS_MESSAGES: Readonly<
   },
   default_collection_locked: {
     title: "Default collection is protected",
-    message: "Choose a different default collection in Settings before this lifecycle change.",
+    message:
+      "Every member using this collection as their default must choose another before this lifecycle change.",
     tone: "warning",
   },
   collection_invalid: {
@@ -174,26 +180,6 @@ export function CollectionStatusNotice({
       {message.message}
       {safeId ? ` Request ID: ${safeId}.` : ""}
     </InlineAlert>
-  );
-}
-
-export function CollectionNavigation({
-  collection,
-  active,
-}: {
-  collection: CollectionRecord;
-  active: "inventory" | "history" | "import";
-}) {
-  const base = `/app/collections/${collection.id}`;
-  return (
-    <Tabs
-      label={`${collection.name} sections`}
-      items={[
-        { href: base, label: "Inventory", active: active === "inventory" },
-        { href: `${base}/history`, label: "History", active: active === "history" },
-        { href: `${base}/import`, label: "Import CSV", active: active === "import" },
-      ]}
-    />
   );
 }
 

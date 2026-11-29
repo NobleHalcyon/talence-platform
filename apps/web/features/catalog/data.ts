@@ -15,7 +15,6 @@ import {
   parseAdminCatalogStatus,
   parseCatalogCardDetail,
   parseCatalogPrintingDetail,
-  parseCatalogPriceFloors,
   parseCatalogSearchResult,
   parseCatalogSetDetail,
   parseCatalogStatus,
@@ -30,9 +29,11 @@ import {
 import {
   type AdminCatalogStatus,
   type CatalogCardDetail,
+  type CatalogLoadFailureReason,
   type CatalogLoadResult,
   type CatalogPrintingDetail,
   type CatalogRpcClient,
+  type CatalogRpcError,
   type CatalogSearchQuery,
   type CatalogSearchResult,
   type CatalogSetDetail,
@@ -46,11 +47,42 @@ function asCatalogRpcClient(client: unknown): CatalogRpcClient {
   return client as CatalogRpcClient;
 }
 
-function warnCatalogFailure(code: string, requestId: string): void {
+function warnCatalogFailure(code: string, requestId: string, durationMs?: number): void {
   writeSecurityLog("warn", "catalog.read.failed", {
     code,
+    duration_ms: durationMs,
     request_id: requestId,
   });
+}
+
+function catalogRpcFailureReason(error: CatalogRpcError): CatalogLoadFailureReason {
+  const source = [error.code, error.message, error.details, error.hint]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+
+  if (
+    error.code === "57014" ||
+    source.includes("statement timeout") ||
+    source.includes("timed out")
+  ) {
+    return "timeout";
+  }
+  if (source.includes("quota_exceeded") || error.status === 429) {
+    return "rate_limited";
+  }
+  if (
+    error.status === 502 ||
+    error.status === 503 ||
+    error.status === 504 ||
+    /^08/.test(error.code ?? "") ||
+    ["57P01", "57P02", "57P03", "PGRST000", "PGRST001", "PGRST002"].includes(error.code ?? "") ||
+    source.includes("connection refused") ||
+    source.includes("fetch failed")
+  ) {
+    return "service_unavailable";
+  }
+  return "request_failed";
 }
 
 async function rpcLoad<T>(
@@ -61,11 +93,13 @@ async function rpcLoad<T>(
   nullable = false,
 ): Promise<CatalogLoadResult<T | null>> {
   const requestId = randomUUID();
+  const startedAt = Date.now();
   try {
     const result = await client.rpc(functionName, args);
     if (result.error) {
-      warnCatalogFailure(result.error.code ?? "rpc_error", requestId);
-      return { ok: false, reason: "request_failed", requestId };
+      const reason = catalogRpcFailureReason(result.error);
+      warnCatalogFailure(result.error.code ?? `rpc_${reason}`, requestId, Date.now() - startedAt);
+      return { ok: false, reason, requestId };
     }
     if (result.data === null && nullable) {
       return { ok: true, data: null, preview: false };
@@ -73,13 +107,17 @@ async function rpcLoad<T>(
 
     const parsed = parser(result.data);
     if (!parsed) {
-      warnCatalogFailure("invalid_response", requestId);
+      warnCatalogFailure("invalid_response", requestId, Date.now() - startedAt);
       return { ok: false, reason: "invalid_response", requestId };
     }
     return { ok: true, data: parsed, preview: false };
-  } catch {
-    warnCatalogFailure("rpc_unavailable", requestId);
-    return { ok: false, reason: "request_failed", requestId };
+  } catch (error) {
+    const reason = catalogRpcFailureReason(
+      typeof error === "object" && error !== null ? (error as CatalogRpcError) : {},
+    );
+    const normalizedReason = reason === "request_failed" ? "service_unavailable" : reason;
+    warnCatalogFailure("rpc_unavailable", requestId, Date.now() - startedAt);
+    return { ok: false, reason: normalizedReason, requestId };
   }
 }
 
@@ -119,7 +157,7 @@ export function catalogSearchRpcArgs(query: CatalogSearchQuery): Record<string, 
     p_include_digital: query.includeDigital,
     p_include_nondefault: query.includeNondefault,
     p_return_all_variants: query.returnAllVariants,
-    p_sort: query.sort,
+    p_sort: `${query.sort}_${query.sortDirection}`,
     p_after: query.cursor,
     p_limit: query.pageSize,
   };
@@ -142,7 +180,7 @@ export async function searchCatalog(
 ): Promise<CatalogLoadResult<CatalogSearchResult>> {
   const clientState = await catalogServerClient();
   if (!clientState.ok) {
-    return { ok: false, reason: "request_failed", requestId: clientState.requestId };
+    return { ok: false, reason: "service_unavailable", requestId: clientState.requestId };
   }
   if (!clientState.client) {
     return staticCatalogPreviewEnabled()
@@ -189,65 +227,26 @@ export async function searchCatalog(
             : "catalog_search_quota_unavailable",
         requestId,
       );
-      return { ok: false, reason: "request_failed", requestId };
+      return {
+        ok: false,
+        reason: source.includes("quota_exceeded") ? "rate_limited" : "service_unavailable",
+        requestId,
+      };
     }
   } catch {
     warnCatalogFailure("catalog_search_quota_unavailable", requestId);
-    return { ok: false, reason: "request_failed", requestId };
+    return { ok: false, reason: "service_unavailable", requestId };
   }
   const search = await searchCatalogWithClient(clientState.client, query);
   if (!search.ok) return search;
 
-  let data = search.data;
-  if (query.returnAllVariants) {
-    data = {
-      ...data,
-      items: data.items.map((item) => ({
-        ...item,
-        displayPrices: catalogPricePair(item.prices, data.currency),
-      })),
-    };
-  } else {
-    const cardIds = Array.from(
-      new Set(data.items.flatMap((item) => (item.cardId ? [item.cardId] : []))),
-    );
-    if (cardIds.length) {
-      try {
-        const floorsResult = await clientState.client.rpc(
-          DATABASE_FUNCTIONS.catalogFilterPriceFloors,
-          {
-            p_card_ids: cardIds,
-            p_filters: query.filters,
-            p_currency: data.currency,
-            p_include_digital: query.includeDigital,
-            p_include_nondefault: query.includeNondefault,
-          },
-        );
-        const floors = floorsResult.error ? null : parseCatalogPriceFloors(floorsResult.data);
-        if (!floors) {
-          warnCatalogFailure(floorsResult.error?.code ?? "invalid_price_floor_response", requestId);
-        }
-        data = {
-          ...data,
-          items: data.items.map((item) => ({
-            ...item,
-            displayPrices: item.cardId
-              ? (floors?.[item.cardId] ?? { nonfoil: null, foil: null })
-              : item.displayPrices,
-          })),
-        };
-      } catch {
-        warnCatalogFailure("catalog_price_floor_unavailable", requestId);
-        data = {
-          ...data,
-          items: data.items.map((item) => ({
-            ...item,
-            displayPrices: item.cardId ? { nonfoil: null, foil: null } : item.displayPrices,
-          })),
-        };
-      }
-    }
-  }
+  const data = {
+    ...search.data,
+    items: search.data.items.map((item) => ({
+      ...item,
+      displayPrices: catalogPricePair(item.prices, search.data.currency),
+    })),
+  };
   catalogSearchCache.set(cacheKey, data);
   return { ok: true, data, preview: false };
 }
@@ -270,7 +269,7 @@ export async function loadCatalogCard(
 ): Promise<CatalogLoadResult<CatalogCardDetail | null>> {
   const clientState = await catalogServerClient();
   if (!clientState.ok) {
-    return { ok: false, reason: "request_failed", requestId: clientState.requestId };
+    return { ok: false, reason: "service_unavailable", requestId: clientState.requestId };
   }
   if (!clientState.client) {
     return staticCatalogPreviewEnabled()
@@ -298,7 +297,7 @@ export async function loadCatalogPrinting(
 ): Promise<CatalogLoadResult<CatalogPrintingDetail | null>> {
   const clientState = await catalogServerClient();
   if (!clientState.ok) {
-    return { ok: false, reason: "request_failed", requestId: clientState.requestId };
+    return { ok: false, reason: "service_unavailable", requestId: clientState.requestId };
   }
   if (!clientState.client) {
     return staticCatalogPreviewEnabled()
@@ -326,7 +325,7 @@ export async function loadCatalogSet(
 ): Promise<CatalogLoadResult<CatalogSetDetail | null>> {
   const clientState = await catalogServerClient();
   if (!clientState.ok) {
-    return { ok: false, reason: "request_failed", requestId: clientState.requestId };
+    return { ok: false, reason: "service_unavailable", requestId: clientState.requestId };
   }
   if (!clientState.client) {
     return staticCatalogPreviewEnabled()
@@ -347,7 +346,7 @@ export async function loadCatalogStatusWithClient(
 export async function loadCatalogStatus(): Promise<CatalogLoadResult<CatalogStatus>> {
   const clientState = await catalogServerClient();
   if (!clientState.ok) {
-    return { ok: false, reason: "request_failed", requestId: clientState.requestId };
+    return { ok: false, reason: "service_unavailable", requestId: clientState.requestId };
   }
   if (!clientState.client) {
     return staticCatalogPreviewEnabled()

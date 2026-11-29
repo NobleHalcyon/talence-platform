@@ -3,11 +3,7 @@ import { notFound } from "next/navigation";
 import { ButtonLink } from "@talence/ui";
 
 import { InventoryTransactionLinesTable } from "@/components/collections/collection-history";
-import {
-  CollectionNavigation,
-  CollectionReadErrorState,
-  PreviewBadge,
-} from "@/components/collections/collection-shared";
+import { CollectionReadErrorState, PreviewBadge } from "@/components/collections/collection-shared";
 import { PageFrame } from "@/components/shell/page-frame";
 import { loadCollectionDetail, loadCollectionTransactionLines } from "@/features/collections/data";
 import { validateUuid } from "@/lib/auth/validation";
@@ -64,9 +60,6 @@ export default async function CollectionTransactionLinesPage({
         </ButtonLink>
       }
     >
-      {detail.ok ? (
-        <CollectionNavigation collection={detail.data.collection} active="history" />
-      ) : null}
       {page.ok && detail.ok ? (
         <>
           {page.preview ? <PreviewBadge /> : null}

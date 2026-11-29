@@ -4,7 +4,6 @@ import { ButtonLink } from "@talence/ui";
 
 import { CollectionHistoryView } from "@/components/collections/collection-history";
 import {
-  CollectionNavigation,
   CollectionReadErrorState,
   CollectionStatusNotice,
   PreviewBadge,
@@ -34,9 +33,7 @@ export default async function CollectionHistoryPage({
 
   return (
     <PageFrame
-      eyebrow="Immutable ledger"
       title={result.ok ? `${result.data.collection.name} history` : "Transaction history"}
-      description="Review actor, source, exact deltas, safe references, transfer pairs, and compensating reversal relationships."
       action={
         <ButtonLink href={`/app/collections/${validated.value}`} variant="secondary">
           Back to inventory
@@ -46,7 +43,6 @@ export default async function CollectionHistoryPage({
       <CollectionStatusNotice status={parameters.status} requestId={parameters.request_id} />
       {result.ok ? (
         <>
-          <CollectionNavigation collection={result.data.collection} active="history" />
           {result.preview ? <PreviewBadge /> : null}
           <CollectionHistoryView history={result.data} occurredAt={new Date().toISOString()} />
           {result.data.nextCursor ? (

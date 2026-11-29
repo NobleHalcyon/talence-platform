@@ -9,16 +9,30 @@ function classes(...values: Array<string | false | null | undefined>): string {
 export interface DataTableProps extends HTMLAttributes<HTMLDivElement> {
   label: string;
   dense?: boolean;
+  mobileLayout?: "scroll" | "stack";
 }
 
 /**
  * Adds a named, keyboard-scrollable region around semantic table markup. On
- * narrow viewports columns remain intact and can be inspected horizontally.
+ * narrow viewports columns scroll by default. Stack mode uses each cell's
+ * data-label to keep every value visible in a compact record layout.
  */
-export function DataTable({ label, dense = false, className, children, ...props }: DataTableProps) {
+export function DataTable({
+  label,
+  dense = false,
+  mobileLayout = "scroll",
+  className,
+  children,
+  ...props
+}: DataTableProps) {
   return (
     <div
-      className={classes(styles.dataTableRegion, dense && styles.dataTableDense, className)}
+      className={classes(
+        styles.dataTableRegion,
+        dense && styles.dataTableDense,
+        mobileLayout === "stack" && styles.dataTableStacked,
+        className,
+      )}
       {...props}
       role="region"
       aria-label={label}

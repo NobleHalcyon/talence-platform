@@ -15,12 +15,18 @@ from talence_catalog.download import (
     DownloadSizeExceededError,
     stream_to_file,
 )
+from talence_catalog.models import CatalogSourceFormat
 
 SCRYFALL_API_BASE_URL = "https://api.scryfall.com"
 SCRYFALL_ACCEPT_HEADER = "application/json;q=0.9,*/*;q=0.8"
 SCRYFALL_BULK_HOSTS = frozenset({"data.scryfall.io"})
+SCRYFALL_GZIP_CONTENT_TYPES = frozenset(
+    {"application/gzip", "application/octet-stream", "application/x-gzip"}
+)
+SCRYFALL_JSONL_CONTENT_TYPE = "application/x-ndjson"
 TRANSIENT_STATUS_CODES = frozenset({408, 429, 500, 502, 503, 504})
 MAXIMUM_BULK_REDIRECTS = 5
+GZIP_MAGIC = b"\x1f\x8b"
 
 
 class ProviderResponseError(RuntimeError):
@@ -40,6 +46,7 @@ class BulkDataDescriptor:
     content_type: str
     content_encoding: str | None
     compressed_size: int | None
+    source_format: CatalogSourceFormat = "json_array"
     dependency_sha256: str | None = None
 
 
@@ -151,12 +158,19 @@ class ScryfallProvider:
                             break
 
                         self._raise_for_permanent_status(response)
-                        self._validate_download_headers(response)
-                        return stream_to_file(
-                            response.iter_bytes(),
+                        self._validate_download_headers(response, descriptor)
+                        chunks = (
+                            response.iter_raw()
+                            if descriptor.source_format == "jsonl_gzip"
+                            else response.iter_bytes()
+                        )
+                        result = stream_to_file(
+                            chunks,
                             destination,
                             maximum_bytes=self._config.maximum_download_bytes,
                         )
+                        self._validate_download_result(descriptor, result)
+                        return result
             except httpx.TransportError as error:
                 last_error = error
 
@@ -228,7 +242,11 @@ class ScryfallProvider:
                 now += remaining
         self._last_metadata_request_at = now
 
-    def _validate_download_headers(self, response: httpx.Response) -> None:
+    def _validate_download_headers(
+        self,
+        response: httpx.Response,
+        descriptor: BulkDataDescriptor,
+    ) -> None:
         content_length = response.headers.get("Content-Length")
         if content_length is not None:
             try:
@@ -243,29 +261,73 @@ class ScryfallProvider:
                 )
 
         content_type = response.headers.get("Content-Type")
-        if content_type is not None and "json" not in content_type.casefold():
+        if content_type is None:
+            raise ProviderResponseError("Scryfall bulk response is missing Content-Type.")
+        media_type = content_type.split(";", maxsplit=1)[0].strip().casefold()
+        if descriptor.source_format == "jsonl_gzip":
+            if media_type not in SCRYFALL_GZIP_CONTENT_TYPES:
+                raise ProviderResponseError(
+                    f"Scryfall gzip bulk response has unexpected Content-Type: {content_type}."
+                )
+            transport_encoding = response.headers.get("Content-Encoding")
+            if transport_encoding is not None and transport_encoding.casefold() != "identity":
+                raise ProviderResponseError(
+                    "Scryfall gzip bulk response must not add HTTP content encoding."
+                )
+        elif "json" not in media_type:
             raise ProviderResponseError(
                 f"Scryfall bulk response has unexpected Content-Type: {content_type}."
             )
+
+    @staticmethod
+    def _validate_download_result(
+        descriptor: BulkDataDescriptor,
+        result: DownloadResult,
+    ) -> None:
+        if descriptor.source_format != "jsonl_gzip":
+            return
+        if (
+            descriptor.compressed_size is not None
+            and result.byte_size != descriptor.compressed_size
+        ):
+            result.path.unlink(missing_ok=True)
+            raise ProviderResponseError(
+                "Scryfall gzip bulk size does not match the discovered descriptor."
+            )
+        with result.path.open("rb") as source:
+            signature = source.read(len(GZIP_MAGIC))
+        if signature != GZIP_MAGIC:
+            result.path.unlink(missing_ok=True)
+            raise ProviderResponseError("Scryfall JSON Lines bulk source is not valid gzip data.")
 
     @staticmethod
     def _parse_bulk_descriptor(item: dict[str, Any]) -> BulkDataDescriptor:
         provider_object_id = _required_provider_text(item, "id")
         source_type = _required_provider_text(item, "type")
         updated_at = _required_provider_text(item, "updated_at")
-        download_uri = _required_provider_text(item, "download_uri")
-        content_type = _required_provider_text(item, "content_type")
+        content_encoding: str | None
+        source_format: CatalogSourceFormat
+        if item.get("jsonl_download_uri") is not None:
+            download_uri = _required_provider_text(item, "jsonl_download_uri")
+            content_type = SCRYFALL_JSONL_CONTENT_TYPE
+            content_encoding = "gzip"
+            source_format = "jsonl_gzip"
+        else:
+            download_uri = _required_provider_text(item, "download_uri")
+            content_type = _required_provider_text(item, "content_type")
+            content_encoding = item.get("content_encoding")
+            if content_encoding is not None and not isinstance(content_encoding, str):
+                raise ProviderResponseError("Bulk content_encoding must be text or null.")
+            source_format = "json_array"
         _validate_scryfall_bulk_uri(download_uri)
 
-        compressed_size = item.get("size", item.get("compressed_size"))
+        compressed_size = item.get("compressed_size")
+        if compressed_size is None:
+            compressed_size = item.get("size")
         if compressed_size is not None and (
             not isinstance(compressed_size, int) or compressed_size < 0
         ):
             raise ProviderResponseError("Bulk compressed_size must be nonnegative.")
-
-        content_encoding = item.get("content_encoding")
-        if content_encoding is not None and not isinstance(content_encoding, str):
-            raise ProviderResponseError("Bulk content_encoding must be text or null.")
 
         return BulkDataDescriptor(
             provider_object_id=provider_object_id,
@@ -275,6 +337,7 @@ class ScryfallProvider:
             content_type=content_type,
             content_encoding=content_encoding,
             compressed_size=compressed_size,
+            source_format=source_format,
         )
 
 

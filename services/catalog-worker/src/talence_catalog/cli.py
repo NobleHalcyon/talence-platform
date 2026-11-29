@@ -10,12 +10,14 @@ from typing import TextIO
 from talence_catalog.config import ConfigurationError, WorkerConfig
 from talence_catalog.database import PostgresCatalogStore
 from talence_catalog.download import DownloadEmptyError, DownloadSizeExceededError
+from talence_catalog.heartbeat import WorkerHeartbeat
 from talence_catalog.importer import (
     CatalogImportError,
     run_fixture_import,
     run_live_import,
     status_payload,
 )
+from talence_catalog.integrations import IntegrationQueueStore, process_integration_queue
 from talence_catalog.normalize.card import NormalizationError
 from talence_catalog.normalize.catalog import normalize_catalog_file
 from talence_catalog.provider.scryfall import (
@@ -100,6 +102,20 @@ def build_parser() -> argparse.ArgumentParser:
         help="Operational trigger recorded on the import run.",
     )
 
+    queue_parser = subcommands.add_parser(
+        "work-queue", help="Dispatch due schedules and process queued integrations."
+    )
+    queue_parser.add_argument("--limit", type=int, default=4)
+    queue_parser.add_argument(
+        "--watch", action="store_true", help="Poll until stopped with Ctrl+C."
+    )
+    queue_parser.add_argument("--poll-seconds", type=int, default=30)
+    queue_parser.add_argument(
+        "--heartbeat-file",
+        type=Path,
+        help="Local service heartbeat; a sibling .stop file requests shutdown between passes.",
+    )
+
     validate_parser = subcommands.add_parser(
         "validate",
         help="Normalize and validate local Scryfall cards and sets without database writes.",
@@ -136,6 +152,25 @@ def entrypoint(argv: Sequence[str] | None = None) -> int:
         config = WorkerConfig.from_environment()
         if arguments.command == "status":
             return _status(config)
+        if arguments.command == "work-queue":
+            if not 1 <= arguments.limit <= 20 or not 10 <= arguments.poll_seconds <= 3600:
+                raise ValueError("Queue limit must be 1-20 and poll seconds 10-3600.")
+            database_url = _required_database_url(config)
+            with WorkerHeartbeat(arguments.heartbeat_file) as heartbeat:
+                while not heartbeat.stop_requested.is_set():
+                    with (
+                        IntegrationQueueStore.connect(database_url) as store,
+                        ScryfallProvider(config) as provider,
+                    ):
+                        result = process_integration_queue(
+                            store=store, provider=provider, config=config, limit=arguments.limit
+                        )
+                    _print_json(result)
+                    if not arguments.watch:
+                        return 2 if result["failed"] else 0
+                    if heartbeat.stop_requested.wait(arguments.poll_seconds):
+                        return 0
+                return 0
         if arguments.command == "snapshot-publish":
             return _snapshot_publish(config)
         if arguments.command == "validate":

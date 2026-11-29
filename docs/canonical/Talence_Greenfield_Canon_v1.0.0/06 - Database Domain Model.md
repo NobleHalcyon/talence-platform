@@ -1,6 +1,6 @@
 # 06 — Database Domain Model
 
-Version: 1.0.0  
+Version: 1.0.21
 Status: Locked logical contract
 
 ## 1. Database standard
@@ -255,6 +255,8 @@ Fields:
 - `supertypes text[] not null default '{}'`
 - `card_types text[] not null default '{}'`
 - `subtypes text[] not null default '{}'`
+- `first_printed_at date null` derived from active printings
+- `latest_printed_at date null` derived from active printings
 - `reserved boolean not null default false`
 - `search_document tsvector`
 - `active boolean not null default true`
@@ -362,6 +364,14 @@ Fields:
 
 Unique `(provider, identifier_type, identifier_value)` where identifiers are globally unique.
 
+Only provider identifiers that resolve globally to one Talence entity belong in this registry. Provider IDs that a source reuses across multiple printing records must be excluded until a separate cardinality-explicit relationship is defined. For the current Scryfall source, core Scryfall IDs and MTGO IDs qualify; Cardmarket, TCGplayer, Arena, and Multiverse IDs do not.
+
+### `catalog_printed_faces`
+
+Global system-written reference data keyed by exact printing and face index. Stores printed name, mana cost/value, original type/rules text when supplied, rulings, source (`mtgjson`), provider observation date, and import run. RLS admits active-catalog readers; human/service roles have no direct writes or raw reads. Worker-only bounded `stage_card_details` validates exact known faces and payload/ruling bounds. Successful price publication also publishes this metadata atomically; failure/cancellation purges staging. Older observations cannot overwrite newer metadata. Oracle text is never used as a substitute for absent original wording.
+
+`catalog_unified_detail` requires current admission and one exact printing or Oracle ID, resolves active metadata, and returns at most 512 set choices, 1000 variants in the selected set, 16 printed faces, and 512 rulings. A legacy Oracle entry can constrain set and preferred language. `catalog_card_market_data` returns exact USD provider quotes, a genuine older comparison baseline, and at most one point per provider/UTC day in a validated 30/90/365-day range. Foreign charts resolve only a same-set/collector-number English counterpart. `catalog_card_all_prices` returns at most 100 finish rows plus a lookahead, with English equivalents suppressing translated duplicates. Each row includes nullable `imageUri` from that exact printing's first face, preferring PNG and falling back to normal/large/small. All three RPCs reject non-admitted readers and inactive printing IDs; no anonymous execution grant.
+
 ## 7. Price tables
 
 ### `current_prices`
@@ -384,8 +394,20 @@ Rules:
 
 - null prices are not inserted as zero;
 - replacing current observation is worker-only;
-- first release does not maintain full price history;
-- price-history extension is separate.
+- Scryfall remains the default estimate used for sorting, collection/deck values, and robot snapshots;
+- inserts and replacements append their real observation to immutable price history in the same transaction.
+
+### `price_observations`
+
+Global system-written reference data with RLS, like the catalog. Fields are identity `id`, printing ID, feed (`scryfall | mtgjson | tcgcsv`), market, price kind (`estimate | retail | buylist | market | low | mid | high | direct_low`), currency, finish, exact decimal amount, observation time, date-only precision flag, ingestion time, and optional import/source-file references.
+
+The unique observation key is `(printing_id, feed, market, price_kind, currency, finish, observed_at, amount)`. Replays and overlapping backfills deduplicate; a provider correction at the same observation time appends a distinct amount. Updates and deletes are rejected. Missing prices produce no row; a real zero is retained. Non-finite, negative, missing, future-dated, or incompatible observations are rejected.
+
+The migration preserves existing Scryfall current observations with their original dates. Earlier overwritten values cannot be reconstructed. New MTGJSON/TCGCSV imports append independently of current estimates and do not change catalog/snapshot identity. MTGJSON retains retail and buylist separately; TCGCSV retains each named TCGplayer metric separately. Neither implies card condition or guaranteed sale proceeds.
+
+Human roles have no direct table privileges. `catalog_price_history` requires current admission and an active printing, accepts bounded feed/market/kind/currency/finish/date filters, and uses observation-time/ID keyset pagination (at most 100 rows plus a lookahead). Historical data is shared catalog reference data, not workspace inventory.
+
+`app_private.price_import_stage` holds bounded, import-scoped batches. Only trusted worker functions may stage and atomically publish a validated import. No partial or failed import is visible in price history. Terminal attempts purge staging; sync switches are rechecked during ingestion and publication.
 
 ### `price_refresh_summaries`
 
@@ -427,6 +449,18 @@ Fields:
 - `worker_version`
 - timestamps
 
+### `integration_schedules`
+
+Workspace-owned integration configuration: UUID ID, workspace ID, dataset (`all_cards | sets | mtgjson_prices | tcgcsv_prices`), interval hours (`12 | 24 | 168`), next-run UTC instant, enabled/force flags, authorizing user, optimistic revision, and timestamps. Price feeds permit daily or weekly intervals and never force an unchanged build. `mtgjson_history` is a manual-only 90-day backfill. At most 20 schedules per workspace. RLS permits only admitted platform administrators who hold editor-or-higher membership in that workspace. Direct human writes are denied; narrow session-authorized functions create/update/delete schedules and record audit events.
+
+`catalog_import_runs` additionally records dataset (legacy runs default to `all_cards`), nullable workspace/schedule references, scheduled occurrence time, and dispatch time. The schedule/occurrence pair is unique. The global catalog remains system-written; legacy operational runs may have no workspace. Removing a schedule nulls its reference without removing logs. Global operational status/history stays behind platform-admin RPCs; schedules remain workspace-scoped.
+
+Pricing attempts also record a bounded `price_source_key` (MTGJSON generation/checksum or TCGCSV build timestamp). An already successful dataset/source pair completes as an unchanged check before bulk download. This does not advance Last Updated. Import row counts distinguish staged observations, newly published observations, and unmatched printing/finish rejections; exact duplicates need not contribute to written or rejected counts.
+
+The trusted dispatcher atomically queues due work and advances the next occurrence past the current instant. Repeated requests for the same active dataset coalesce. Worker claims serialize, include discovery/download in the attempt record, and recover abandoned dispatched or running work after the existing 30-minute lease. Disabled catalog sync prevents both manual queueing and scheduled dispatch. Schedules whose authorizing user loses admission, platform-admin role, or active workspace membership are paused.
+
+A focused set refresh validates a bounded normalized batch, upserts metadata atomically, and records the attempt. It does not deactivate absent sets, modify printings/prices, or replace the active full-catalog version/snapshot pointer. Stable set identity/code is preserved for existing records. Full imports still ingest the authoritative set dependency and retain the existing staging/promotion contract.
+
 ### `catalog_state`
 
 Singleton/keyed state:
@@ -441,6 +475,10 @@ Singleton/keyed state:
 
 The worker may use unexposed staging tables keyed by import run. Staging rows are never treated as current catalog truth until promotion succeeds.
 
+### Private catalog query projections
+
+`app_private` contains rebuildable materialized projections for face filter documents, Oracle-card filter documents, printing price sort keys, and one flattened active-printing filter document. It also contains a short-lived exact-count cache keyed by a SHA-256 scope that includes normalized query/filter input and active catalog/search-index versions. These relations are denied to browser roles, are not canonical catalog or ownership data, and refresh only after successful catalog/search-index promotion. A failed refresh prevents promotion from committing.
+
 ## 9. Collection and inventory tables
 
 ### `collections`
@@ -454,6 +492,10 @@ Fields:
 - `slug citext not null`
 - `description text null`
 - `cover_printing_id uuid null`
+- `background_kind text not null default 'default'` (`default`, `site`, `printing`)
+- `background_site_id text null` (private published-background registry reference)
+- `background_printing_id uuid null` (catalog printing reference)
+- `background_face_index smallint null` (0..15 for a printing background)
 - `visibility visibility not null default 'private'`
 - `status resource_status not null default 'active'`
 - `created_by_user_id uuid not null`
@@ -461,6 +503,78 @@ Fields:
 - timestamps
 
 Unique `(workspace_id, slug)` for non-deleted rows.
+
+The bounded, admitted/workspace-scoped `collection_list` RPC extends each item with
+`value_yesterday: null | { amount: string, currency: string, as_of: timestamptz,
+oldest_price_observed_at: timestamptz | null, latest_price_observed_at: timestamptz | null }`.
+Existing current-value observation and ingestion ranges remain in the payload.
+
+`app_private.collection_value_yesterday(uuid, text)` is denied to all client roles and
+called only for authorized list items or collection detail with a complete current Scryfall estimate. Its
+cutoff is UTC midnight at the start of today. Prior quantities equal current balances
+minus deltas whose transaction `committed_at` is at/after the cutoff, aggregated across
+conditions by exact printing and finish. An index on `(collection_id, committed_at)`
+bounds the ledger scan to recent changes. Use the latest observation before the cutoff
+for the same Scryfall feed, mapped marketplace, estimate kind, currency and finish;
+historical observations may have been ingested later. Return null for missing prices
+or collections created at/after the cutoff. A proven empty prior balance is zero.
+No new inventory writes, RLS policies, or public RPC signature changes are introduced.
+
+Set as Default uses the authenticated member's existing profile update permission and
+default guards, validates an active collection in the current workspace, and updates
+only `default_collection_id`. A concurrent change to the profile's default workspace
+must cause the action to fail instead of replacing that workspace preference.
+
+`collection_settings_update(workspace_id, collection_id, name, description,
+background_kind, background_site_id, background_printing_id, background_face_index,
+expected_updated_at)` is an authenticated-only, security-definer RPC. Require admitted
+editor-or-higher access, the explicit matching workspace, an active locked collection
+and matching metadata timestamp. Validate the complete source shape and published/active
+selection before changing anything. Save metadata and background together; preserve
+`cover_printing_id`. Direct client collection DML remains revoked. Stale edits return
+40001; unavailable/malformed backgrounds return 22023. No inventory mutation occurs.
+
+`collection_detail` retains its authorization and deck-source deletion guard and adds
+`background: { kind, site_id, printing_id, face_index, label, image_url }`,
+`site_backgrounds: [{ id, name, image_url }]` (at most 100, name/ID ordered), and nullable
+`value_yesterday` in the same shape as list items. Resolve images only from active,
+published registry rows or the selected active catalog face. Prefer art crop, then
+normal image, restricted to `https://cards.scryfall.io/`. A withdrawn/retired selection
+keeps its identity but resolves to a null URL and falls back to the default.
+
+### Collection artwork and browse reads
+
+The authorized `collection_list` also resolves each item's `background` through the
+same private resolver as detail, including null-URL fallback for withdrawn images.
+
+`catalog_artwork_search(p_query text, p_offset integer default 0, p_limit integer default 24)`
+is authenticated/admitted-only, security-definer with a fixed search path, with no
+anonymous or service-role bypass. Query is at most 120 characters with at least two
+normalized letters/numbers; offset is 0..480 and limit 1..48. Search active MTG
+card/printing/face names only, require all tokens, rank exact/prefix names first and
+use name prefixes for two-character terms. Group illustration IDs (URL fallback when
+metadata is absent), prefer English representatives and keep alternate art and faces.
+Return `{ items: [{ artwork_key, printing_id, face_index, name, set_code, set_name,
+collector_number, language, image_url }], next_offset }` with safe Scryfall image URLs.
+The private no-store `GET /api/catalog/artwork?q=...&offset=...` route consumes the existing
+catalog-search quota and distinguishes denied, rate-limited and unavailable states.
+
+Collection filtered rows reuse `catalog_query_matching_printings` for text search and
+`catalog_document_rule_matches` for projected metadata, retaining the canonical-row
+fallback while an import awaits projection refresh. Finish, condition and quantity
+remain bound to owned balances. Existing admission, workspace authorization, cursor
+scope, analytics and immutable transaction contracts remain authoritative.
+
+#### `app_private.collection_backgrounds` publication registry
+
+Site-owned publication configuration, not a mutable workspace resource. Columns: bounded
+slug `id` primary key, bounded `name`, `image_path`, `published_at`, `active`. Restrict
+paths to local `/backgrounds/` raster/SVG assets; no remote URLs or traversal. Enable RLS
+and revoke all access from public, anon, authenticated and service_role. Privileged
+deployment migrations publish assets; no browser/admin upload endpoint is introduced.
+Collections reference this private registry; their choices remain workspace-scoped.
+The private resolution helper is not executable by client roles. The registry starts
+empty and may be populated when curated files are supplied.
 
 ### `inventory_balances`
 
@@ -811,3 +925,11 @@ Exact SQL is implementation-owned, but behavior is canonical.
 - catalog writes denied to human roles;
 - failed catalog promotion does not alter active state;
 - published snapshot metadata is immutable.
+
+### Printed variant metadata and browse defaults
+
+Preserve bounded MTGJSON UUID, illustration UUID, reciprocal variation UUIDs, promo types, full-art and textless flags with the printed face. Collector-number options show the complete number and provider-derived treatments such as Galaxy foil, Surge foil, Etched, and Thick stock. Original wording may be resolved from a reciprocal MTGJSON variation only when the active printing has the same Oracle identity, set, language, face/name, and non-null illustration UUID; all candidate original name/mana/type/text tuples must agree and any existing exact fields must agree. Textless cards do not inherit wording. Exact metadata stays unchanged and the response identifies the source printing/collector number. No match or conflicting evidence leaves the original absent, with Printed disabled and Oracle displayed.
+
+Migration 20261126060000 extends catalog_printed_faces and replaces stage_card_details, publish_card_details, and catalog_unified_detail without widening grants. The details-v2 source key triggers metadata refresh while immutable price observations deduplicate. Migrations 20261126070000 and 20261126080000 backfill is_default_browse and refresh derived filter documents/count caches. No public API signature or RLS policy changes.
+
+Newly published MTGJSON playtest tags also update is_default_browse atomically and refresh derived filter documents/count caches when the flag changes (migration 20261126090000). Staging, failed attempts, and skipped older observations do not change browse scope.

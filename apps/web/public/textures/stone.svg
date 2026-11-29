@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="420" viewBox="0 0 420 420">
+  <filter id="rock" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency=".018" numOctaves="4" seed="17" stitchTiles="stitch" result="relief"/>
+    <feDiffuseLighting in="relief" lighting-color="#e5e1da" surfaceScale="12" diffuseConstant="1.2">
+      <feDistantLight azimuth="135" elevation="35"/>
+    </feDiffuseLighting>
+  </filter>
+  <rect width="420" height="420" filter="url(#rock)"/>
+  <g fill="none" stroke-linejoin="bevel">
+    <path d="M0 108 37 94 62 110 86 91 103 123 141 137 163 171 195 159 223 181 254 168 282 193 315 177 347 151 379 141 420 108 M141 137 129 184 146 207 133 241 158 274 148 310 169 346 153 384 142 420 M282 193 297 218 285 249 317 271 338 269 363 293 398 283 420 300" stroke="#f4f0e8" stroke-opacity=".4" stroke-width="2.5" transform="translate(1 -1)"/>
+    <path d="M0 108 37 94 62 110 86 91 103 123 141 137 163 171 195 159 223 181 254 168 282 193 315 177 347 151 379 141 420 108 M141 137 129 184 146 207 133 241 158 274 148 310 169 346 153 384 142 420 M282 193 297 218 285 249 317 271 338 269 363 293 398 283 420 300" stroke="#22272b" stroke-opacity=".55" stroke-width="1.4"/>
+  </g>
+</svg>

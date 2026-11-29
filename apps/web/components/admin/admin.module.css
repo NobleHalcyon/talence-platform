@@ -1,0 +1,69 @@
+.layout {
+  display: grid;
+  gap: var(--tl-space-6);
+  width: 100%;
+  max-width: 100rem;
+  margin-inline: auto;
+}
+.content {
+  min-width: 0;
+}
+.contextPane {
+  display: none;
+}
+.navigation,
+.group {
+  display: grid;
+  gap: var(--tl-space-2);
+}
+.navigation {
+  gap: var(--tl-space-6);
+}
+.groupLabel,
+.operations {
+  color: var(--tl-color-navy);
+  font-weight: var(--tl-font-weight-semibold);
+}
+.groupLabel {
+  padding-inline: var(--tl-space-3);
+}
+.navigation ul {
+  display: grid;
+  gap: var(--tl-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.navigation a {
+  display: block;
+  border-radius: var(--tl-radius);
+  padding: var(--tl-space-2) var(--tl-space-3);
+  text-decoration: none;
+}
+.navigation li a {
+  padding-inline-start: var(--tl-space-6);
+  color: var(--tl-color-text-muted);
+}
+.navigation a:hover {
+  background: var(--tl-color-surface);
+  color: var(--tl-color-navy);
+}
+.navigation a[aria-current="page"] {
+  background: var(--tl-color-navy);
+  color: var(--tl-color-white);
+}
+@media (min-width: 64rem) {
+  .layout {
+    grid-template-columns: 10rem minmax(0, 1fr);
+    gap: var(--tl-space-8);
+  }
+  .contextPane {
+    display: block;
+    align-self: start;
+    position: sticky;
+    top: 0;
+  }
+  .mobileNavigation {
+    display: none;
+  }
+}

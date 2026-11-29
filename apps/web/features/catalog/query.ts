@@ -11,18 +11,21 @@ import {
 
 import {
   CATALOG_PAGE_SIZES,
+  CATALOG_SORT_DIRECTIONS,
   CATALOG_SORTS,
   CATALOG_VIEWS,
   type CatalogPageSize,
   type CatalogQueryParseResult,
   type CatalogSearchQuery,
   type CatalogSort,
+  type CatalogSortDirection,
   type CatalogView,
 } from "./types";
 
 export type CatalogUrlInput = Record<string, string | string[] | undefined>;
 
 const SORT_VALUES = new Set<string>(CATALOG_SORTS);
+const SORT_DIRECTION_VALUES = new Set<string>(CATALOG_SORT_DIRECTIONS);
 const VIEW_VALUES = new Set<string>(CATALOG_VIEWS);
 const PAGE_SIZE_VALUES = new Set<number>(CATALOG_PAGE_SIZES);
 const CURSOR_PATTERN = /^[A-Za-z0-9_-]{8,2048}$/;
@@ -129,6 +132,7 @@ export function defaultCatalogQuery(view: CatalogView = "grid"): CatalogSearchQu
     includeNondefault: false,
     returnAllVariants: false,
     sort: "name",
+    sortDirection: "asc",
     cursor: null,
     view,
     pageSize: DEFAULT_CATALOG_PAGE_SIZE,
@@ -154,7 +158,21 @@ export function parseCatalogQuery(
   const rawCursor = first(input.cursor);
   const cursor = CURSOR_PATTERN.test(rawCursor) ? rawCursor : null;
   if (rawCursor && !cursor) notices.push("The catalog cursor was invalid and has been reset.");
-  const sort = first(input.sort);
+  const rawSort = first(input.sort);
+  const legacySort =
+    rawSort === "newest"
+      ? { sort: "latest_printing" as CatalogSort, direction: "desc" as CatalogSortDirection }
+      : rawSort === "price_asc" || rawSort === "price_desc"
+        ? {
+            sort: "price" as CatalogSort,
+            direction: (rawSort.endsWith("_desc") ? "desc" : "asc") as CatalogSortDirection,
+          }
+        : null;
+  const sort = SORT_VALUES.has(rawSort) ? (rawSort as CatalogSort) : (legacySort?.sort ?? "name");
+  const rawSortDirection = first(input.sort_dir);
+  const sortDirection = SORT_DIRECTION_VALUES.has(rawSortDirection)
+    ? (rawSortDirection as CatalogSortDirection)
+    : (legacySort?.direction ?? "asc");
   const view = first(input.view);
   const rawPageSize = Number(first(input.page_size));
   const pageSize = PAGE_SIZE_VALUES.has(rawPageSize)
@@ -168,7 +186,8 @@ export function parseCatalogQuery(
       includeDigital: first(input.digital) === "1",
       includeNondefault: first(input.nondefault) === "1",
       returnAllVariants: first(input.variants) === "all",
-      sort: SORT_VALUES.has(sort) ? (sort as CatalogSort) : "name",
+      sort,
+      sortDirection,
       cursor,
       view: VIEW_VALUES.has(view) ? (view as CatalogView) : preferredView,
       pageSize,
@@ -190,6 +209,7 @@ export function catalogQueryToSearchParams(
   if (value.includeNondefault) params.set("nondefault", "1");
   if (value.returnAllVariants) params.set("variants", "all");
   if (value.sort !== "name") params.set("sort", value.sort);
+  if (value.sortDirection !== "asc") params.set("sort_dir", value.sortDirection);
   if (value.cursor) params.set("cursor", value.cursor);
   if (value.pageSize !== DEFAULT_CATALOG_PAGE_SIZE) params.set("page_size", String(value.pageSize));
   params.set("view", value.view);

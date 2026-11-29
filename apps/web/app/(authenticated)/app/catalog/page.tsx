@@ -2,6 +2,7 @@ import { CatalogPageState } from "@/components/catalog/catalog-page-state";
 import { searchCatalog } from "@/features/catalog/data";
 import { parseCatalogQuery } from "@/features/catalog/query";
 import { loadDeckList } from "@/features/decks/data";
+import { getAppContextState } from "@/lib/auth/app-context";
 
 export const metadata = {
   title: "Catalog",
@@ -16,12 +17,27 @@ export default async function CatalogPage({
 }: CatalogPageProps) {
   const parameters = await searchParams;
   const parsed = parseCatalogQuery(parameters, "grid");
-  const [result, decks] = await Promise.all([searchCatalog(parsed.query), loadDeckList("active")]);
+  const [result, decks, context] = await Promise.all([
+    searchCatalog(parsed.query),
+    loadDeckList("active"),
+    getAppContextState(),
+  ]);
   const deckOptions = decks.ok
     ? decks.data.items
         .filter((deck) => deck.permissions.canEdit)
         .map((deck) => ({ id: deck.id, name: deck.name, currentRevision: deck.currentRevision }))
     : [];
 
-  return <CatalogPageState parsed={parsed} result={result} deckOptions={deckOptions} />;
+  const browseScope =
+    context.status === "ready"
+      ? `${context.context.userId}:${context.context.workspace.id}`
+      : undefined;
+  return (
+    <CatalogPageState
+      parsed={parsed}
+      result={result}
+      deckOptions={deckOptions}
+      browseScope={browseScope}
+    />
+  );
 }

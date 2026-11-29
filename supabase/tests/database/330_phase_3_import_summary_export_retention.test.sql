@@ -143,7 +143,7 @@ select
   '=Formula Card',
   fixture.rarity,
   false,
-  array['nonfoil'::public.card_finish],
+  array['nonfoil'::public.card_finish, 'foil'::public.card_finish],
   fixture.id = '33000000-0000-4000-8000-000000000020'
 from public.games as game
 cross join (
@@ -758,19 +758,34 @@ select is(
     '{"id":"root","operator":"and","children":[{"id":"set","field":"set","comparator":"is","value":["P3I"]},{"id":"finish","field":"finish","comparator":"is","value":["nonfoil"]},{"id":"condition","field":"condition","comparator":"is","value":["near_mint"]}]}'::jsonb,
     'name', null, 100, 'USD'
   ) ->> 'total_count',
-  '1',
+  '2',
   'collection inventory reuses printing and ownership rules from the shared compiler'
 );
 select is(
   public.collection_inventory_filter_page(
     current_setting('test.collection_id')::uuid,
     null,
-    '{"id":"root","operator":"and","children":[{"id":"quantity","field":"ownedQuantity","comparator":"between","value":{"min":10,"max":10}}]}'::jsonb,
+    '{"id":"root","operator":"and","children":[{"id":"quantity","field":"ownedQuantity","comparator":"between","value":{"min":5,"max":5}}]}'::jsonb,
     'name', null, 100, 'USD'
   ) -> 'items' -> 0 ->> 'quantity',
-  '10',
+  '5',
   'owned-quantity ranges operate on balance rows rather than catalog printings'
 );
+
+-- Shared search semantics: set names, noncontiguous words, type/rules and exact owned finishes.
+select is(public.collection_inventory_filter_page(current_setting('test.collection_id')::uuid, 'Phase 3 Import Set')->>'total_count','2',
+  'collection search matches set names with the Catalog matcher');
+select is(public.collection_inventory_filter_page(current_setting('test.collection_id')::uuid, 'card formula')->>'total_count','2',
+  'collection search matches every word in either order');
+select is(public.collection_inventory_filter_page(current_setting('test.collection_id')::uuid, 'formula nonexistent')->>'total_count','0',
+  'collection search does not discard unmatched words');
+select is(public.collection_inventory_filter_page(current_setting('test.collection_id')::uuid, null,
+  '{"id":"root","operator":"and","children":[{"id":"condition","field":"condition","comparator":"is","value":["damaged"]}]}'::jsonb)->>'total_count','0',
+  'conditions filter the actual owned balances');
+select is(public.collection_inventory_filter_page(current_setting('test.collection_id')::uuid, null,
+  '{"id":"root","operator":"and","children":[{"id":"finish","field":"finish","comparator":"is","value":["foil"]}]}'::jsonb)->>'total_count','0',
+  'a printing offering foil does not make a nonfoil owned balance match');
+
 select is(
   public.collection_filter_analytics(
     current_setting('test.collection_id')::uuid,
@@ -853,10 +868,9 @@ select throws_ok(
 );
 select is(
   (
-    public.inventory_import_retention_candidates(
-      statement_timestamp(),
-      100
-    ) #>> '{items,0,import_job_id}'
+    select item ->> 'import_job_id'
+    from jsonb_array_elements(public.inventory_import_retention_candidates(statement_timestamp(), 100) -> 'items') as item
+    where item ->> 'import_job_id' = current_setting('test.job')::jsonb ->> 'import_job_id'
   ),
   current_setting('test.job')::jsonb ->> 'import_job_id',
   'terminal due jobs expose exact storage deletion coordinates'

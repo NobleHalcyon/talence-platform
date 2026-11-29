@@ -20,6 +20,7 @@ def test_status_reports_phase_5_capabilities_without_database(
     assert payload["capabilities"]["fixture_import"] is True
     assert payload["capabilities"]["fixture_network_access"] is False
     assert payload["capabilities"]["live_provider_import"] is True
+    assert payload["capabilities"]["streaming_jsonl_gzip"] is True
     assert payload["capabilities"]["catalog_promotion"] is True
     assert payload["capabilities"]["snapshot_sqlite_generation"] is True
     assert payload["capabilities"]["snapshot_artifact_upload"] is True

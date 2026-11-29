@@ -94,7 +94,12 @@ export function parseCollectionInventoryQuery(
       filters: parsedFilters.value,
       sort: SORT_VALUES.has(rawSort) ? (rawSort as CollectionInventoryQuery["sort"]) : "name",
       cursor,
-      view: VIEW_VALUES.has(rawView) ? (rawView as CollectionView) : preferredView,
+      view:
+        rawView === "analytical"
+          ? "structured"
+          : VIEW_VALUES.has(rawView)
+            ? (rawView as CollectionView)
+            : preferredView,
     },
     notices: Array.from(new Set(notices)),
   };

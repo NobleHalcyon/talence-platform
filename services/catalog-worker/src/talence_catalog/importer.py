@@ -172,7 +172,12 @@ def run_live_import(
             prefix="talence-catalog-",
             dir=config.temporary_directory,
         ) as temporary_directory:
-            destination = Path(temporary_directory) / "all_cards.json"
+            destination_name = (
+                "all_cards.jsonl.gz"
+                if descriptor.source_format == "jsonl_gzip"
+                else "all_cards.json"
+            )
+            destination = Path(temporary_directory) / destination_name
             download = provider.download_bulk(descriptor, destination)
             return import_downloaded_catalog(
                 descriptor=descriptor,
@@ -285,6 +290,7 @@ def import_downloaded_catalog(
             ingested_at=downloaded_at,
             stale_after=stale_after,
             batch_size=config.batch_size,
+            source_format=descriptor.source_format,
         ):
             cards_seen += batch.cards_seen
             store.stage_batch(import_run_id, batch)
@@ -537,6 +543,7 @@ def status_payload(store: CatalogStore | None) -> dict[str, Any]:
             "fixture_network_access": False,
             "live_provider_import": True,
             "streaming_json": True,
+            "streaming_jsonl_gzip": True,
             "bounded_batch_staging": True,
             "postgres_staging": True,
             "catalog_promotion": True,

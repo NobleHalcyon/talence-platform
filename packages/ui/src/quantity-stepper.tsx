@@ -9,6 +9,7 @@ export interface QuantityStepperProps {
   max?: number;
   label?: string;
   disabled?: boolean;
+  orientation?: "horizontal" | "vertical";
 }
 
 export function QuantityStepper({
@@ -18,23 +19,28 @@ export function QuantityStepper({
   max = Number.MAX_SAFE_INTEGER,
   label = "Quantity",
   disabled = false,
+  orientation = "horizontal",
 }: QuantityStepperProps) {
+  const firstIncreases = orientation === "vertical";
+  const button = (increase: boolean) => (
+    <button
+      className={styles.quantityButton}
+      type="button"
+      aria-label={`${increase ? "Increase" : "Decrease"} ${label.toLowerCase()}`}
+      disabled={disabled || (increase ? value >= max : value <= min)}
+      onClick={() => onChange(increase ? Math.min(max, value + 1) : Math.max(min, value - 1))}
+    >
+      {increase ? "+" : "−"}
+    </button>
+  );
   return (
     <div
-      className={styles.quantity}
+      className={`${styles.quantity} ${firstIncreases ? styles.quantityVertical : ""}`}
       role="group"
       aria-label={label}
       aria-disabled={disabled || undefined}
     >
-      <button
-        className={styles.quantityButton}
-        type="button"
-        aria-label={`Decrease ${label.toLowerCase()}`}
-        disabled={disabled || value <= min}
-        onClick={() => onChange(Math.max(min, value - 1))}
-      >
-        −
-      </button>
+      {button(firstIncreases)}
       <input
         className={styles.quantityValue}
         type="text"
@@ -44,15 +50,7 @@ export function QuantityStepper({
         readOnly
         disabled={disabled}
       />
-      <button
-        className={styles.quantityButton}
-        type="button"
-        aria-label={`Increase ${label.toLowerCase()}`}
-        disabled={disabled || value >= max}
-        onClick={() => onChange(Math.min(max, value + 1))}
-      >
-        +
-      </button>
+      {button(!firstIncreases)}
     </div>
   );
 }

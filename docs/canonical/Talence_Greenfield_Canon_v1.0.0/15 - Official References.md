@@ -1,6 +1,6 @@
 # 15 — Official References
 
-Version: 1.0.0  
+Version: 1.0.9
 Status: Informational; verify again before production changes
 
 These references informed the greenfield decisions. Product canon remains in the numbered documents.
@@ -36,6 +36,16 @@ These references informed the greenfield decisions. Product canon remains in the
 - API access/rate-limit guidance: https://scryfall.com/docs/faqs/i-m-having-trouble-accessing-the-scryfall-api-or-i-m-blocked-17
 - Bulk data reference: https://scryfall.com/docs/api/bulk-data
 - API base: https://api.scryfall.com
+
+## MTGJSON and TCGCSV
+
+- MTGJSON files: https://mtgjson.com/downloads/all-files/
+- MTGJSON price lists: https://mtgjson.com/data-models/price/price-list/
+- MTGJSON price points: https://mtgjson.com/data-models/price/price-points/
+- MTGJSON printed fields, card faces, foreign data, and rulings: https://mtgjson.com/data-models/card/card-set/
+- MTGJSON exact identifiers: https://mtgjson.com/data-models/identifiers/
+- MTGJSON FAQ and use: https://mtgjson.com/faq/
+- TCGCSV source, endpoints, and caching/request rules: https://tcgcsv.com/docs
 
 ## Wizards of the Coast
 

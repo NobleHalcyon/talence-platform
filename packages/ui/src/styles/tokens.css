@@ -76,4 +76,6 @@
   --tl-duration-standard: 180ms;
   --tl-ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --tl-shadow-overlay: 0 12px 32px rgb(31 47 90 / 14%);
+  --tl-artwork-blur: 6px;
+  --tl-artwork-overscan: 2rem;
 }

@@ -1,6 +1,6 @@
 # 03 — Feature Specification
 
-Version: 1.0.0  
+Version: 1.0.22
 Status: Locked for the private-beta build unless marked Deferred
 
 ## 1. Release framing
@@ -147,68 +147,60 @@ Browse query parameters and results use a short-lived, admitted-user-scoped cach
 Search by card name with:
 
 - normalized matching;
-- prefix and fuzzy/trigram support;
+- prefix matching and single-word fuzzy/trigram support; multiple words require a full-text conjunction or a matching name prefix;
 - minimum useful query length;
-- debounced requests;
-- pagination;
+- automatic catalog requests after 500ms without typing, with immediate Enter submission; clearing restores browse, and one-character/composing input waits;
+- infinite scrolling with bounded cursor requests;
 - deterministic ordering.
 
-No browser request may query Scryfall directly for ordinary search.
+Eager search preserves active filters, scope, sort, view, and responsive page size while resetting loaded batches. It replaces the current history entry without scrolling or losing input focus. Responses to older queries do not overwrite newer typing; browser Back restores the URL query. No browser request may query Scryfall directly for ordinary search.
 
 ### 5.3 Filters — P0
 
-Catalog and collection browsing share one validated filter-tree contract. Search is followed by compact quick filters for color identity, card type, set, rarity, and mana value; every active rule appears as an individually removable chip. Advanced filters open in a wide desktop panel or full-screen mobile sheet, with collapsible card, printing, and collection sections, a sticky apply footer, and Sort remaining in the results toolbar.
+Catalog and collection browsing share one validated filter-tree contract. Search, compact quick filters for color identity, supertype, card type, subtype, set, rarity, and mana value, and active-rule chips occupy one bounded control surface. Quick-filter popovers overlay results without participating in page layout. Advanced filters open in a wide desktop panel or full-screen mobile sheet, with collapsible card, printing, and collection sections and a sticky apply footer. Sort remains in the aligned results toolbar and independently selects Name, Mana Value, Latest Printing Date, First Printing Date, or Price plus Ascending or Descending direction; bare catalog routes default to Name and Ascending.
 
 Categorical controls are searchable multi-selectors with explicit include/exclude and any/all/exact states where meaningful. Set options display symbol, full name, and code; language options display human-readable names; card color and color identity use accessible mana symbols. Type line is normalized into separate supertype, card-type, and subtype filters. Numeric controls cover mana value, power, toughness, and loyalty; nonnumeric P/T/L values are included only by an explicit option. Legality, artist, keyword, rules-text, rarity, finish, release date, digital/default-object scope, and supported ownership fields are available. Price-availability, currency, price-range, flavor-text, and raw query-language controls are not browse filters.
 
 Normal mode compiles separate fields into an AND group. Logic mode supports AND/OR groups plus NOT on rules or groups, with at most two nested group levels. The server validates the same typed model and compiles it without interpolating values into raw SQL. The serialized tree is URL-addressable so refresh, sharing, and browser navigation preserve state. Quick and advanced controls edit the same state.
 
+Filter execution reads a rebuildable per-printing projection refreshed after successful catalog/search-index promotion; canonical catalog tables remain authoritative. Direct root-AND predicates prune indexed candidates before complete logic-tree evaluation. A browse request materializes its eligible keys once for exact count, sort, and pagination, maintains first/latest printing dates at Oracle-card level, and may reuse a short-lived exact count scoped to the normalized query/filter plus active catalog/search versions. Authenticated database work has a bounded operational timeout, currently 30 seconds for private beta; it must not scale from user-supplied filter complexity and should be reduced toward 12-15 seconds only after representative-volume plans prove the lower ceiling. Timeout, rate-limit, invalid-response, and service-availability errors remain distinguishable and request-correlated.
+
 The advanced panel includes an unchecked **Return all variants** checkbox with the tooltip: "Select this to return all individual printings of a card. Leave this unchecked to only return one result per card."
 
 Grid presentation is image-first. The browse surface omits import/freshness metadata and the explanatory Oracle-mode sentence. Hover and keyboard focus reveal the Oracle name above the image, compact nonfoil/foil prices below it, and folder-plus/list-plus actions for collection and deck entry. The image area links to card detail. Touch layouts keep the same information and actions available without hover.
 
-Oracle-mode grid prices are the least expensive current nonfoil and foil observations across eligible printings after language and set filters. All-variants mode uses the exact printing's market observations. A selected set constrains both Oracle representatives and price floors to that set.
+Both grouped and all-variants catalog results show the selected printing's image, price, and detail link. Price floors across other printings are not used for these display values. There is no imported iconic-printing rank; retain deterministic filtered representative selection until an authoritative rank exists.
 
-### 5.4 Oracle-card detail — P0
+### 5.4 Unified card detail ? P0
 
-Show:
+Oracle and exact-printing entry points resolve to one `/app/catalog/printings/[printingId]` page. Existing Oracle links resolve a representative and redirect. Back to catalog is a 12px text link inside the main panel, directly above the name, with zero margin and only 5px vertical padding. It preserves browse state. Below the name, compact pill selectors show the selected set, collector number when needed, and language. Truncate the closed set label while keeping full option names. A compact sliding finish selector shares this row. Printing selectors are about 30% smaller than the preceding revision; provider icons and exact-printing USD prices sit at the lower-right of the header, on the same row as the printing selectors when space permits, without word labels. Narrow screens wrap the prices below while retaining right alignment. A 1px divider spans about 95% of the header width above the image/text. The card image is 85% of its preceding size. Legality pills sit below the text viewer in the same main panel.
 
-- name;
-- mana cost;
-- type line;
-- oracle text;
-- colors and color identity;
-- legalities;
-- keywords;
-- related faces;
-- printing selector;
-- collection ownership summary across selected collection sources.
+The name, selectors, prices, card image, and card information share one continuous content surface. Show the face-aware card image on the left and Printed/Oracle text on the right. Prefer transparent-corner PNG images without an added image frame. A Printed/Oracle toggle switches the text at every viewport width, inside the information column and left-aligned with the name, mana facts, text, and legality fields. The image starts alongside the toggle on desktop, without an empty selector row above it. Each has name, mana cost/value, type, and rules text. Original wording comes only from explicitly printed metadata; missing text is not silently replaced with Oracle text. Add-to-collection retains exact printing/finish/condition/quantity selection. Legalities are compact format-name pills: green outline/text on dark backgrounds when legal; red outline/text and one diagonal slash behind readable text when banned or not legal; amber for restricted with exact status on hover/focus. Include rulings when available.
 
-### 5.5 Printing detail — P0
+A fixed background below the application bar covers the viewport with the selected face's art crop, centered and enlarged with a 6px blur over dark gray. Missing or failed art leaves that neutral backdrop. A smooth WUBRG gradient overlays the art and fades out over the top 48% of the viewport, following the user's final 20% extension after doubling the initial 20% band. White uses near-white ivory, black near-black purple, and colorless silver-gray. Identities with three or more colors use a muted WUBRG palette to keep the art prominent. There are no sunburst rays. Coarse artifact stone with fractures at 30% layer opacity and enlarged, softly blurred, abstract enchantment starlight stay inside the gradient's fade mask. All major card-page surfaces are 85% opaque white; text and controls stay fully opaque. Structural lines and borders, including legality outlines/slashes, are about 10% darker than the preceding card-page revision. Decorative layers remain fixed while content scrolls.
 
-Show:
+Supplied local SVG pennants drape over the main panel's top-right edge in WUBRG order, with 5px between pennants and a 5px trailing inset. Use the colorless pennant for empty color identity. Display color names accessibly; the card's full color identity, not merely the selected face's colors, determines the pennants. Reserve layout space so neither long names nor five-color identities overlap controls on narrow screens.
 
-- image(s);
-- set and collector number;
-- language;
-- rarity;
-- release date;
-- finish availability;
-- external source link;
-- current price estimates by finish/currency;
-- price provider;
-- provider observation time;
-- catalog ingestion time.
+### 5.5 Current provider prices ? P0
 
-### 5.6 Price-display rules — P0
+Show TCGplayer Market from TCGCSV, Card Kingdom retail from MTGJSON, and the Scryfall USD estimate. Hover/focus exposes provider, price kind, observation date and last refresh time. Source day precision is retained. Missing prices are absent, never zero. Green up/red down arrows include accessible direction text and compare with the most recent observation at or before the earlier of the previous distinct provider observation and 24 hours before the latest observation. Equal values and unavailable baselines have no arrow.
 
-- Never render null as zero.
-- Always label estimates.
-- Always expose provider and observed time.
-- If the latest observation is beyond the configured freshness threshold, show a stale indicator.
-- Condition multipliers are not applied in the first release.
+All prices lists English printings, retaining foreign collector numbers only when no active English equivalent exists in the same set. Use a two-letter language badge for those exceptions. One row per finish; columns are full set name, uppercase set code, collector number, language, rarity, finish, TCGplayer Market, Card Kingdom retail, and Scryfall estimate. Reads are paginated and missing amounts stay absent.
 
-The compact browse-grid hover/focus summary is the deliberate exception to the provider/time presentation rule: it uses only the minimal Nonfoil/Foil labels and current amount. Full provenance and freshness remain on detail surfaces.
+### 5.6 Price-display rules ? P0
+
+- Never render null as zero; preserve actual zero observations.
+- Expose estimate/source/type and freshness in provider tooltips or detailed rows.
+- Do not apply condition multipliers in the first release.
+- Collection/deck valuation remains based on Scryfall estimates.
+
+The compact catalog-grid summary uses minimal Nonfoil/Foil labels and the selected printing's amount; full provenance and freshness are on detail surfaces.
+
+### 5.7 Price history ? P0
+
+The unified page charts the three named provider series, with foil/nonfoil selection (etched when available), provider visibility controls, and 30/90/365-day ranges. Use at most the latest retained observation per UTC day per provider. Charts show actual retained points, never invented earlier values. Non-English selections use the English printing with the same Oracle identity, set, and collector number; a concise caveat explains this. Without a matching English printing/finish the history stays empty.
+
+All observations links to the detailed retained-history view. Filter feed, marketplace, price kind, currency, finish, and UTC start date; paginate older observations. Preserve date-only source precision and keep buylist/retail/named metrics distinct.
 
 ## 6. Collections and inventory
 
@@ -226,15 +218,66 @@ Users with appropriate workspace permission can:
 
 Private beta collections are private regardless of any future-facing visibility field.
 
+The collection overview uses a single Active/Archived/All selector beside a plus-marked
+Add New action. Each card opens the collection; a separate vertical-ellipsis menu
+contains Set as Default, Archive/Restore, and Delete. A star before the name denotes
+the viewer's default, and a lock after the name denotes private visibility.
+
+Every admitted member, including a viewer, may choose an active collection in the
+current workspace as their personal default. This updates only their profile default;
+workspace permissions and default-collection lifecycle protections remain authoritative.
+
+The collection detail header places the name at the top left with a settings gear beside
+it. A compact Created/Updated line sits under the name. The settings dialog
+contains name and description editing, background selection, a History link, and
+confirmed Archive/Restore/Delete actions. Inventory is the default route; remove the
+Inventory/History/Import CSV tabs. Import and Export live in the inventory toolbar.
+
+Editors may save a shared collection background: default Talence, a site-published
+curated asset, or an exact active catalog printing/face image. Published assets are
+optional; an empty curated list must still allow default or catalog art. Selection,
+name and description save atomically with optimistic concurrency. Catalog selection
+uses bounded search and previews, not arbitrary URLs or raw UUID entry. Viewers can
+read settings but cannot change them. The same saved image appears on its Collections
+overview card and throughout inventory, history and import. Both surfaces share the
+individual card view's 6px blur and image overscan, with readable scrims. Unavailable
+assets fall back to the default. Existing cover printing is preserved.
+
+Artwork selection uses dedicated name-only search: rank exact/prefix names first,
+require every token, debounce at 350ms and cancel stale requests. Set/rules text cannot
+admit unrelated artwork. Two-letter terms use name prefixes. Group known illustration
+IDs, prefer English representatives, retain alternate artwork and both faces, and
+paginate bounded results. Save changes applies the exact selected face to both surfaces.
+
 ### 6.2 Inventory views — P0
 
 Provide:
 
 - **Structured view** — compact rows optimized for editing;
-- **Gallery view** — images with concise quantities and price;
-- **Analytical view** — grouped totals by set, color, rarity, finish, condition, and value tier.
+- **Gallery view** — images with concise quantities and price.
+
+Retire the Analytical web view. Existing analytical preferences/URLs fall back to
+Structured; database aggregate helpers remain available without exposing a third view.
 
 Every view uses the same underlying balances and filters.
+
+Collection search uses Catalog's name/rules/type/set matcher and conjunctive multiword
+behavior. Both surfaces share the 500ms typing debounce, immediate Enter, composition
+handling, filter controls and chips. Finish, condition and quantity filters target
+exact owned balance rows. Collection holdings are not collapsed to Oracle representatives
+or hidden by catalog browse defaults.
+
+Sorting applies on selection beside a two-icon view selector (table, grid), followed
+by Import and Export. Gallery Select All aligns at the left of the same toolbar.
+Structured rows put Select All in the first table header and use
+card-name checkbox captions. Uppercase Set and Collector number have separate columns.
+Language, abbreviated condition and foil/etched finish pills sit below the card name;
+omit the Nonfoil pill. Compact unit prices retain update time, source, ingestion, stale
+state and row total on hover/focus. Missing prices remain unavailable. Keep inventory
+Updated and immutable quantity/bulk actions. Gallery cards put the checkbox, linked
+name and uppercase set/collector context tightly above the image, with price and
+language/condition/foil-or-etched pills on one line below. Place a vertical plus/value/
+minus stepper at the image's middle-right; omit the redundant quantity badge.
 
 ### 6.3 Add inventory — P0
 
@@ -253,6 +296,14 @@ The action creates an inventory transaction; it never mutates a balance without 
 Quantity changes create delta transactions. Removing a balance means applying a negative delta to zero, not deleting audit history.
 
 The UI must prevent a quantity below zero and explain conflicts caused by stale client state.
+
+Quantity changes auto-save without a Save button. Serialize writes per exact balance,
+coalesce queued edits against the last acknowledged quantity, and use the immutable
+ledger with expected-quantity guards and a fresh idempotency key per new attempt.
+An uncertain retry reuses the exact original payload. At zero, wait three seconds
+before sending the removal, allowing an increase to cancel it. Hide the entry only
+after acknowledgment; errors keep it visible. Concurrent conflicts require a reload
+before further editing. Bulk actions wait for outstanding quantity edits to settle.
 
 ### 6.5 Bulk actions — P1
 
@@ -275,8 +326,29 @@ At minimum:
 - latest inventory transaction time;
 - latest price observation used.
 
+Overview cards condense this to quantity and estimated value, with source/observation
+freshness and unpriced coverage in the value's tooltip and accessible description.
+Label incomplete amounts Partial Estimated Value. Omit a separate inline provenance row.
+Keep a bottom-right Last Updated
+timestamp (the later of collection metadata and the latest committed inventory change).
+The detail header shows only two large totals: card quantity and estimated value,
+with the same daily comparison rules. Source, observation range, missing/stale coverage
+and comparison details are available on value focus/hover. Remove the old summary
+panel grid and inline editing/lifecycle controls. Header totals always describe the
+whole collection, independently of inventory search and filtering.
+
+A directional caret compares the complete current Scryfall estimate to the collection's
+value at the end of the previous UTC day, including inventory changes. Reconstruct
+prior holdings from the immutable ledger, and use the latest matching Scryfall price
+observation strictly before the day boundary. New collections, incomplete price coverage,
+missing history, or mismatched current providers have no caret. An unchanged value has
+no directional caret. A known empty prior collection can have a real zero valuation;
+missing prices are never zero.
+
 ### 6.7 Transaction history — P0
 
+Open History from collection settings. Keep the collection history title and Back to
+inventory action, without an eyebrow, explanatory subtitle or collection section tabs.
 Show immutable history with:
 
 - source;
@@ -444,17 +516,24 @@ A device can fetch the latest compatible manifest and a short-lived download URL
 
 Required as described above.
 
-### 9.2 Catalog operations — P0/P1
+### 9.2 Integrations administration — P0/P1
 
-Show:
+Local development Status shows three horizontal heading-sized labels above the
+table: Docker, Supabase, and Integration Worker, each with a leading green online
+or red offline dot. Expose the state in hover and assistive text; wrap on narrow
+screens. Checks refresh every ten seconds, independently of queued jobs. An
+unavailable check never retains a green state. Host diagnostics are admitted
+platform-admin-only, local-development-only, and expose no process IDs or secrets.
 
-- latest source-file metadata;
-- latest successful import;
-- active/failed import status;
-- row counts;
-- current snapshot version;
-- manual sync trigger for platform administrators;
-- failure summaries.
+The admin context pane groups Users → Invitations, Integrations → Status / Scheduler / Logs, and Operations. Catalog administration moves to `/app/admin/integrations`; the former `/app/admin/catalog` route redirects there.
+
+Status shows five refreshable datasets: Scryfall `/bulk-data` → `all_cards` (full catalog and prices, including sets), Scryfall `/sets` (set metadata only), MTGJSON `AllPricesToday` (daily prices), MTGJSON `AllPrices` (manual 90-day history), and TCGCSV `/tcgplayer/1/{group}/prices` (Magic prices). MTGJSON's exact identifier file is a dependency of both new providers. Columns are Provider, Data Set, Last Updated (last successful data write), Last Sync Attempt, Sync Status, and Next Scheduled Sync. Each row has a manual Sync action. Queued and running attempts display In progress. Last Updated is retained after failures and unchanged-source checks. Provider CDN art and symbols are delivered on demand and are not scheduled datasets.
+
+Catalog counts remain in a vertical right-hand panel occupying at most 20% of the desktop content width. Mobile stacks the table rows and statistics. Omit the introductory description, catalog-version/freshness banner, source-file diagnostics, separate Manual Sync and Queued Imports panels, and recent-history table from Status.
+
+Scheduler manages workspace-scoped schedules for platform administrators with workspace editor-or-higher access. Supported scopes are full catalog plus prices, set metadata, MTGJSON daily prices, and TCGCSV prices. Each schedule has a UTC next-run instant, a daily/weekly interval (also 12-hour for Scryfall), an enabled flag, and an optional forced full-catalog Scryfall reimport. MTGJSON's 90-day backfill is manual-only. Administrators may create, edit, pause, or delete schedules. Concurrent stale edits fail explicitly; deleting a schedule retains its attempt history.
+
+Logs shows recorded manual, scheduled, CLI, and fixture integration attempts, including pre-download failures for queued work. It supports dataset, status, trigger, inclusive UTC date-range filters, and bounded cursor pagination. Expandable details include safe failures, run ID, queued time, worker version, and resulting catalog version. Unknown times remain absent rather than fabricated.
 
 ### 9.3 Security and usage health — P1
 
@@ -495,3 +574,9 @@ Plans, features, seats, hardware-bundled premium periods, and annual renewals.
 ### Other games and non-TCG inventory
 
 Require a separate catalog/identity mapping rather than adding arbitrary game-specific columns to MTG tables.
+
+### Supplemental catalog scope and printing treatments
+
+Default catalog browse excludes playtest-tagged cards in any set, silver-border/acorn joke cards, nonplayable cards in Scryfall funny sets, art-series inserts, pack-front layouts, memorabilia (including celebration and collector/display reproductions), tokens/emblems, and oversized objects. A funny set alone does not hide a card that is legal or restricted in a supported format. Playable Secret Lair Artist Series cards remain ordinary printings. The quick-filter boolean Show supplemental cards reuses nondefault=1, restores the retained objects, and composes with search, filters, sorting, and incremental loading. It does not imply digital inclusion. Exact detail links and existing collection holdings remain available.
+
+Preserve bounded MTGJSON UUID, illustration UUID, reciprocal variation UUIDs, promo types, full-art and textless flags with the printed face. Collector-number options show the complete number and provider-derived treatments such as Galaxy foil, Surge foil, Etched, and Thick stock. Original wording may be resolved from a reciprocal MTGJSON variation only when the active printing has the same Oracle identity, set, language, face/name, and non-null illustration UUID; all candidate original name/mana/type/text tuples must agree and any existing exact fields must agree. Textless cards do not inherit wording. Exact metadata stays unchanged and the response identifies the source printing/collector number. No match or conflicting evidence leaves the original absent, with Printed disabled and Oracle displayed.

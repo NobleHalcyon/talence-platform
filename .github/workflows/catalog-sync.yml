@@ -1,6 +1,8 @@
 name: Catalog sync
 
 on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
     inputs:
       mode:
@@ -10,7 +12,7 @@ on:
         type: choice
         options:
           - fixture-validate
-          - live-import-disabled
+          - work-queue
 
 permissions:
   contents: read
@@ -31,12 +33,14 @@ jobs:
       - name: Validate fixture import without network or database writes
         run: talence-catalog fixture-import --dry-run
 
-  live-import-disabled:
-    # Human setup gate: keep disabled until protected worker secrets, the first
-    # live-import approval, and the private-beta schedule are configured.
-    if: ${{ false }}
+  integration-worker:
+    if: ${{ vars.TALENCE_CATALOG_WORKER_ENABLED == 'true' && (github.event_name == 'schedule' || inputs.mode == 'work-queue') }}
+    environment: catalog-worker
+    concurrency:
+      group: catalog-integration-worker
+      cancel-in-progress: false
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -45,8 +49,8 @@ jobs:
           cache: pip
           cache-dependency-path: services/catalog-worker/pyproject.toml
       - run: python -m pip install -e "./services/catalog-worker"
-      - name: Live import remains disabled and has no secret wiring
-        run: talence-catalog live-import
-
-# Intentionally no schedule. Add the approved daily cron only after the first
-# operator-reviewed live import succeeds and production cost controls are set.
+      - name: Dispatch due schedules and process manual requests
+        env:
+          TALENCE_DATABASE_URL: ${{ secrets.TALENCE_DATABASE_URL }}
+          TALENCE_CATALOG_USER_AGENT: ${{ vars.TALENCE_CATALOG_USER_AGENT }}
+        run: talence-catalog work-queue --limit 4

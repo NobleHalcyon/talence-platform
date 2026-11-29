@@ -1,4 +1,9 @@
 import "server-only";
+import {
+  ARTWORK_PAGE_SIZE,
+  normalizeArtworkQuery,
+  type CatalogArtworkResult,
+} from "./artwork-model";
 
 import type { PriceObservation } from "@talence/domain";
 
@@ -52,6 +57,8 @@ function face(
     imageSmallUri: `https://cards.scryfall.io/small/front/${imagePath}.jpg`,
     imageNormalUri: `https://cards.scryfall.io/normal/front/${imagePath}.jpg`,
     imageLargeUri: `https://cards.scryfall.io/large/front/${imagePath}.jpg`,
+    imagePngUri: `https://cards.scryfall.io/png/front/${imagePath}.png`,
+    artCropUri: `https://cards.scryfall.io/art_crop/front/${imagePath}.jpg`,
     ...fields,
   };
 }
@@ -122,7 +129,7 @@ const BASE_PREVIEW_ITEMS: CatalogSearchItem[] = [
         "00000000-0000-4000-8000-000000000101",
         0,
         "Black Lotus",
-        "b/d/bd8fa327-dd41-4737-8f19-2cf5eb1f7cdd",
+        "b/0/b0faa7f2-b547-42c4-a810-839da50dadfe",
         {
           manaCost: "{0}",
           typeLine: "Artifact",
@@ -329,7 +336,7 @@ const BLACK_LOTUS_UNLIMITED: CatalogSearchItem = {
       "00000000-0000-4000-8000-000000000105",
       0,
       "Black Lotus",
-      "b/d/bd8fa327-dd41-4737-8f19-2cf5eb1f7cdd",
+      "4/a/4a2e428c-dd25-484c-bbc8-2d6ce10ef42c",
       {
         manaCost: "{0}",
         typeLine: "Artifact",
@@ -340,10 +347,53 @@ const BLACK_LOTUS_UNLIMITED: CatalogSearchItem = {
   ],
 };
 
-const PREVIEW_ITEMS: CatalogSearchItem[] = [
+const supplementalPreviewItems: CatalogSearchItem[] = [
+  {
+    ...BASE_PREVIEW_ITEMS[0]!,
+    printingId: "a732bc65-33fe-4445-ba3f-082578ee837a",
+    cardId: "dcbf8d0d-a5a8-4dc2-828f-25ccfe87fe0f",
+    name: "17-Year Cicadas",
+    oracleName: "17-Year Cicadas",
+    set: { ...BASE_PREVIEW_ITEMS[0]!.set, code: "unk", name: "Unknown Event", setType: "funny" },
+    collectorNumber: "20250901",
+    typeLine: "Creature",
+    prices: [],
+    bestPrice: null,
+    displayPrices: catalogPricePair([]),
+    faces: [
+      face(
+        "a732bc65-33fe-4445-ba3f-082578ee837a",
+        0,
+        "17-Year Cicadas",
+        "a/7/a732bc65-33fe-4445-ba3f-082578ee837a",
+      ),
+    ],
+  },
+  ...(["art_series", "front_card"] as const).map((layout, index) => ({
+    ...BASE_PREVIEW_ITEMS[0]!,
+    printingId: `00000000-0000-4000-8000-00000000011${index}`,
+    cardId: null,
+    name: layout === "art_series" ? "Art Insert" : "Jumpstart Pack Front",
+    oracleName: layout === "art_series" ? "Art Insert" : "Jumpstart Pack Front",
+    set: {
+      ...BASE_PREVIEW_ITEMS[0]!.set,
+      code: "fixture",
+      name: "Supplemental Preview",
+      setType: "memorabilia",
+    },
+    layout,
+    prices: [],
+    bestPrice: null,
+    displayPrices: catalogPricePair([]),
+  })),
+];
+const supplementalPreviewIds = new Set(supplementalPreviewItems.map((item) => item.printingId));
+
+export const PREVIEW_ITEMS: CatalogSearchItem[] = [
   BASE_PREVIEW_ITEMS[0]!,
   BLACK_LOTUS_UNLIMITED,
   ...BASE_PREVIEW_ITEMS.slice(1),
+  ...supplementalPreviewItems,
 ];
 
 const PRICE_BY_PRINTING = new Map<string, PriceObservation[]>([
@@ -354,7 +404,7 @@ const PRICE_BY_PRINTING = new Map<string, PriceObservation[]>([
   [PREVIEW_ITEMS[4]!.printingId, []],
 ]);
 
-function includesText(item: CatalogSearchItem, query: string): boolean {
+export function previewCatalogMatchesText(item: CatalogSearchItem, query: string): boolean {
   const haystack = [
     item.name,
     item.printedName,
@@ -366,13 +416,29 @@ function includesText(item: CatalogSearchItem, query: string): boolean {
     .filter(Boolean)
     .join(" ")
     .toLocaleLowerCase("en-US");
-  return haystack.includes(query.toLocaleLowerCase("en-US"));
+  return query
+    .toLocaleLowerCase("en-US")
+    .trim()
+    .split(/\s+/)
+    .every((word) => haystack.includes(word));
 }
 
-function comparePrice(left: CatalogSearchItem, right: CatalogSearchItem): number {
-  const leftPrice = left.bestPrice ? Number(left.bestPrice.amount) : Number.POSITIVE_INFINITY;
-  const rightPrice = right.bestPrice ? Number(right.bestPrice.amount) : Number.POSITIVE_INFINITY;
-  return leftPrice - rightPrice;
+function compareNullableNumber(
+  left: number | null,
+  right: number | null,
+  direction: 1 | -1,
+): number {
+  if (left === null && right === null) return 0;
+  if (left === null) return 1;
+  if (right === null) return -1;
+  return (left - right) * direction;
+}
+
+function compareNullableDate(left: string | null, right: string | null, direction: 1 | -1): number {
+  if (left === null && right === null) return 0;
+  if (left === null) return 1;
+  if (right === null) return -1;
+  return left.localeCompare(right) * direction;
 }
 
 function oracleRepresentatives(items: CatalogSearchItem[]): CatalogSearchItem[] {
@@ -394,115 +460,182 @@ function oracleRepresentatives(items: CatalogSearchItem[]): CatalogSearchItem[] 
   return Array.from(representatives.values());
 }
 
+function matchesArray(actual: string[], rule: FilterRule): boolean {
+  const selected = Array.isArray(rule.value) ? rule.value.map((value) => value.toLowerCase()) : [];
+  const values = actual.map((value) => value.toLowerCase());
+  const overlap = selected.some((value) => values.includes(value));
+  if (rule.comparator === "isNot" || rule.comparator === "excludes") return !overlap;
+  if (rule.comparator === "all") return selected.every((value) => values.includes(value));
+  if (rule.comparator === "exactly")
+    return selected.length === values.length && selected.every((value) => values.includes(value));
+  return overlap;
+}
+export function previewCatalogMatchesRule(item: CatalogSearchItem, rule: FilterRule): boolean {
+  if (rule.field === "set") return matchesArray([item.set.code], rule);
+  if (rule.field === "language") return matchesArray([item.language], rule);
+  if (rule.field === "rarity") return matchesArray(item.rarity ? [item.rarity] : [], rule);
+  if (rule.field === "finish") return matchesArray(item.finishes, rule);
+  if (rule.field === "cardColor")
+    return matchesArray(item.colors.length ? item.colors : ["C"], rule);
+  if (rule.field === "colorIdentity")
+    return matchesArray(item.colorIdentity.length ? item.colorIdentity : ["C"], rule);
+  if (rule.field === "keyword") return matchesArray(item.keywords, rule);
+  if (rule.field === "artist")
+    return matchesArray(
+      item.faces.flatMap((face) => (face.artist ? [face.artist] : [])),
+      rule,
+    );
+  if (rule.field === "supertype" || rule.field === "cardType" || rule.field === "subtype") {
+    return matchesArray((item.typeLine ?? "").replace("—", " ").split(/\s+/), rule);
+  }
+  if (rule.field === "manaValue") {
+    const range = rule.value as RangeFilterValue;
+    return (
+      item.manaValue !== null &&
+      (range.min === null || item.manaValue >= range.min) &&
+      (range.max === null || item.manaValue <= range.max)
+    );
+  }
+  if (rule.field === "releasedAt") {
+    const range = rule.value as RangeFilterValue;
+    const released = item.releasedAt ? Date.parse(`${item.releasedAt}T00:00:00Z`) : null;
+    return (
+      released !== null &&
+      (range.min === null || released >= range.min) &&
+      (range.max === null || released <= range.max)
+    );
+  }
+  if (rule.field === "rulesText") {
+    const text = (item.oracleText ?? "").toLowerCase();
+    const expected = String(rule.value).toLowerCase();
+    const matched = text.includes(expected);
+    return rule.comparator === "doesNotContain" ? !matched : matched;
+  }
+  return true;
+}
+
 export function previewCatalogSearch(query: CatalogSearchQuery): CatalogSearchResult {
-  function matchesArray(actual: string[], rule: FilterRule): boolean {
-    const selected = Array.isArray(rule.value)
-      ? rule.value.map((value) => value.toLowerCase())
-      : [];
-    const values = actual.map((value) => value.toLowerCase());
-    const overlap = selected.some((value) => values.includes(value));
-    if (rule.comparator === "isNot" || rule.comparator === "excludes") return !overlap;
-    if (rule.comparator === "all") return selected.every((value) => values.includes(value));
-    if (rule.comparator === "exactly")
-      return selected.length === values.length && selected.every((value) => values.includes(value));
-    return overlap;
-  }
-  function matchesRule(item: CatalogSearchItem, rule: FilterRule): boolean {
-    if (rule.field === "set") return matchesArray([item.set.code], rule);
-    if (rule.field === "language") return matchesArray([item.language], rule);
-    if (rule.field === "rarity") return matchesArray(item.rarity ? [item.rarity] : [], rule);
-    if (rule.field === "finish") return matchesArray(item.finishes, rule);
-    if (rule.field === "cardColor")
-      return matchesArray(item.colors.length ? item.colors : ["C"], rule);
-    if (rule.field === "colorIdentity")
-      return matchesArray(item.colorIdentity.length ? item.colorIdentity : ["C"], rule);
-    if (rule.field === "keyword") return matchesArray(item.keywords, rule);
-    if (rule.field === "artist")
-      return matchesArray(
-        item.faces.flatMap((face) => (face.artist ? [face.artist] : [])),
-        rule,
-      );
-    if (rule.field === "supertype" || rule.field === "cardType" || rule.field === "subtype") {
-      return matchesArray((item.typeLine ?? "").replace("—", " ").split(/\s+/), rule);
-    }
-    if (rule.field === "manaValue") {
-      const range = rule.value as RangeFilterValue;
-      return (
-        item.manaValue !== null &&
-        (range.min === null || item.manaValue >= range.min) &&
-        (range.max === null || item.manaValue <= range.max)
-      );
-    }
-    if (rule.field === "releasedAt") {
-      const range = rule.value as RangeFilterValue;
-      const released = item.releasedAt ? Date.parse(`${item.releasedAt}T00:00:00Z`) : null;
-      return (
-        released !== null &&
-        (range.min === null || released >= range.min) &&
-        (range.max === null || released <= range.max)
-      );
-    }
-    if (rule.field === "rulesText") {
-      const text = (item.oracleText ?? "").toLowerCase();
-      const expected = String(rule.value).toLowerCase();
-      const matched = text.includes(expected);
-      return rule.comparator === "doesNotContain" ? !matched : matched;
-    }
-    return true;
-  }
   const filtered = PREVIEW_ITEMS.filter((item) => {
     if (!query.includeDigital && item.digital) return false;
-    if (!query.includeNondefault && item.layout === "token") return false;
-    if (query.query && !includesText(item, query.query)) return false;
+    if (
+      !query.includeNondefault &&
+      (item.layout === "token" || supplementalPreviewIds.has(item.printingId))
+    )
+      return false;
+    if (query.query && !previewCatalogMatchesText(item, query.query)) return false;
     const languageFiltered = query.filters.children.some(
       (child) => !isFilterGroup(child) && child.field === "language",
     );
     if (!languageFiltered && item.language !== "en") return false;
-    return evaluateFilterGroup(query.filters, (rule) => matchesRule(item, rule));
+    return evaluateFilterGroup(query.filters, (rule) => previewCatalogMatchesRule(item, rule));
   });
 
-  const selected = query.returnAllVariants
-    ? filtered.map((item) => ({
-        ...item,
-        displayPrices: catalogPricePair(item.prices, "USD"),
-      }))
-    : oracleRepresentatives(filtered).map((item) => {
-        const oraclePrices = filtered
-          .filter((candidate) => candidate.cardId === item.cardId)
-          .flatMap((candidate) => candidate.prices);
-        return { ...item, displayPrices: catalogPricePair(oraclePrices, "USD") };
-      });
+  const selected = (query.returnAllVariants ? filtered : oracleRepresentatives(filtered)).map(
+    (item) => ({
+      ...item,
+      displayPrices: catalogPricePair(item.prices, "USD"),
+    }),
+  );
 
+  const firstReleaseByCard = new Map<string, string | null>();
+  PREVIEW_ITEMS.forEach((item) => {
+    const identity = item.cardId ?? `printing:${item.printingId}`;
+    const current = firstReleaseByCard.get(identity);
+    if (
+      current === undefined ||
+      (item.releasedAt !== null && (current === null || item.releasedAt < current))
+    ) {
+      firstReleaseByCard.set(identity, item.releasedAt);
+    }
+  });
+  const direction = query.sortDirection === "desc" ? -1 : 1;
   selected.sort((left, right) => {
-    if (query.sort === "newest") {
-      return (
-        (right.releasedAt ?? "").localeCompare(left.releasedAt ?? "") ||
-        left.name.localeCompare(right.name)
-      );
-    }
-    if (query.sort === "price_asc") {
-      return comparePrice(left, right) || left.name.localeCompare(right.name);
-    }
-    if (query.sort === "price_desc") {
-      return comparePrice(right, left) || left.name.localeCompare(right.name);
-    }
+    const primary =
+      query.sort === "mana_value"
+        ? compareNullableNumber(left.manaValue, right.manaValue, direction)
+        : query.sort === "latest_printing"
+          ? compareNullableDate(left.releasedAt, right.releasedAt, direction)
+          : query.sort === "first_printing"
+            ? compareNullableDate(
+                firstReleaseByCard.get(left.cardId ?? `printing:${left.printingId}`) ?? null,
+                firstReleaseByCard.get(right.cardId ?? `printing:${right.printingId}`) ?? null,
+                direction,
+              )
+            : query.sort === "price"
+              ? compareNullableNumber(
+                  left.bestPrice ? Number(left.bestPrice.amount) : null,
+                  right.bestPrice ? Number(right.bestPrice.amount) : null,
+                  direction,
+                )
+              : left.name.localeCompare(right.name) * direction;
     return (
+      primary ||
       left.name.localeCompare(right.name) ||
       left.set.code.localeCompare(right.set.code) ||
       left.collectorNumber.localeCompare(right.collectorNumber)
     );
   });
 
-  const items = selected.slice(0, query.pageSize);
+  const previewOffset = query.cursor?.match(/^preview_(\d+)$/);
+  const offset = previewOffset ? Number(previewOffset[1]) : 0;
+  const items = selected.slice(offset, offset + query.pageSize);
 
   return {
     items,
-    nextCursor: null,
+    nextCursor: offset + items.length < selected.length ? `preview_${offset + items.length}` : null,
     previousCursor: null,
     totalCount: selected.length,
     resultCount: items.length,
     currency: "USD",
     catalog: PREVIEW_CATALOG,
+  };
+}
+
+export function previewCatalogArtwork(query: string, offset = 0): CatalogArtworkResult {
+  const normalized = normalizeArtworkQuery(query);
+  const words = normalized.split(" ");
+  const candidates = PREVIEW_ITEMS.flatMap((item) => {
+    const matches = [item.name, item.printedName, ...item.faces.map((face) => face.name)].some(
+      (name) => name && words.every((word) => normalizeArtworkQuery(name).includes(word)),
+    );
+    if (!matches) return [];
+    return item.faces.flatMap((face) => {
+      const imageUrl = face.artCropUri ?? face.imageNormalUri;
+      if (!imageUrl) return [];
+      const name = face.name || item.name;
+      return [
+        {
+          artworkKey: imageUrl.split("?")[0]!,
+          printingId: item.printingId,
+          faceIndex: face.faceIndex,
+          name,
+          setCode: item.set.code,
+          setName: item.set.name,
+          collectorNumber: item.collectorNumber,
+          language: item.language,
+          imageUrl,
+          rank:
+            normalizeArtworkQuery(name) === normalized
+              ? 0
+              : normalizeArtworkQuery(name).startsWith(normalized)
+                ? 1
+                : 2,
+        },
+      ];
+    });
+  }).sort(
+    (left, right) =>
+      left.rank - right.rank ||
+      left.name.localeCompare(right.name) ||
+      left.printingId.localeCompare(right.printingId),
+  );
+  const unique = candidates.filter(
+    (item, index) =>
+      candidates.findIndex((other) => other.artworkKey === item.artworkKey) === index,
+  );
+  return {
+    items: unique.slice(offset, offset + ARTWORK_PAGE_SIZE),
+    nextOffset: offset + ARTWORK_PAGE_SIZE < unique.length ? offset + ARTWORK_PAGE_SIZE : null,
   };
 }
 
